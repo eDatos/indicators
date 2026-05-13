@@ -10,7 +10,7 @@
 --************************ATENCIÓN SCRIPT SÓLO PARA BASE DE DATOS PRO ISTAC ***************************
 
 
---Paso 0. Previamente el equipo de auditoría ha sacado los indicadores afectados y ha creado una asociación de indicadores afectados, elemento de tema antiguo y elemento de tema nuevo.
+--Paso 0. Previamente a la ejecución de este script, el equipo de auditoría ha de haber sacado los indicadores afectados y ha creado una asociación de indicadores afectados, elemento de tema antiguo y elemento de tema nuevo.
 -- Ej. Se pone en  /indicators/etc/helpers/ISTACNORMA-689-actualizacion-esquema-temas-v3/indicadores.csv y con esa información se rellena script  /indicators/etc/helpers/ISTACNORMA-689-actualizacion-esquema-temas-v3/01_create_temp_mig_category_element.sql
 --los valores del insert "INSERT INTO temp_mig_category_element"
 
