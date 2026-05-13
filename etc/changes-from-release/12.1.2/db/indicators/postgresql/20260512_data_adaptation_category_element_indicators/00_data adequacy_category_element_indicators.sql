@@ -11,18 +11,19 @@
 
 
 --Paso 0. Previamente a la ejecución de este script, el equipo de auditoría ha de haber sacado los indicadores afectados y ha creado una asociación de indicadores afectados, elemento de tema antiguo y elemento de tema nuevo.
--- Ej. Se pone en  /indicators/etc/helpers/ISTACNORMA-689-actualizacion-esquema-temas-v3/indicadores.csv y con esa información se rellena script  /indicators/etc/helpers/ISTACNORMA-689-actualizacion-esquema-temas-v3/01_create_temp_mig_category_element.sql
+-- Ej. Se pone en  /indicators/etc/changes-from-release/12.1.2/db/indicators/postgresql/ejemplo_generado_por_equipo_auditoria_indicadores.csv y con esa información se rellena script 
+-- /indicators/etc/changes-from-release/12.1.2/db/indicators/postgresql/01_create_temp_mig_category_element.sql
 --los valores del insert "INSERT INTO temp_mig_category_element"
 
---Paso 1. Ejecutar en la BD indicadores_bd. Ejecutar los 2 scripts de la carpeta helpers /indicators/etc/helpers/ISTACNORMA-689-actualizacion-esquema-temas-v3
--- /indicators/etc/helpers/ISTACNORMA-689-actualizacion-esquema-temas-v3/01_create_temp_mig_category_element.sql
+--Paso 1. Ejecutar en la BD indicadores_bd. Ejecutar los script
+-- /indicators/etc/changes-from-release/12.1.2/db/indicators/postgresql/01_create_temp_mig_category_element.sql
 
 
---Paso 2. Ejecutar el primer CREATE TABLE del script /indicators/etc/helpers/ISTACNORMA-689-actualizacion-esquema-temas-v3/01_create_temp_mig_category_element.sql 
+--Paso 2. Ejecutar el primer CREATE TABLE del script /indicators/etc/changes-from-release/12.1.2/db/indicators/postgresql/01_create_temp_mig_category_element.sql
 --en la base de datos de structural_resources_bd -> tabla temp_category_element
 
 -- Paso 3 BD STRUCTURAL_RESOURCES_BD Obtener información necesaria del esquema de temas por defecto. Para ello ejecutar en SRM
--- el script /indicators/etc/helpers/ISTACNORMA-689-actualizacion-esquema-temas-v3/03_insert_temp_category_element_from_srm_bd.sql
+-- el script /indicators/etc/changes-from-release/12.1.2/db/indicators/postgresql/03_insert_temp_category_element_from_srm_bd.sql
 
 -- Paso 4. Exportar los datos de la tabla "temp_category_element" a CSV. Para ello botón derecho sobre la tabla "Export data-> CSV"
 
@@ -40,11 +41,11 @@ SELECT DISTINCT new_category_element
   WHERE  new_category_element NOT IN (SELECT code FROM temp_category_element);
 
 -- Paso 8. Copia de seguridad de la asignación actual
--- Paso 8.1 Ejecutar el script --/indicators/etc/helpers/ISTACNORMA-689-actualizacion-esquema-temas-v3/05_select_backup_current_category_element.sql
+-- Paso 8.1 Ejecutar el script --/indicators/etc/changes-from-release/12.1.2/db/indicators/postgresql/05_select_backup_current_category_element.sql
 -- Paso 8.2 Guardar los resultados en un archivo sql para tenerlos de referencia de lo que había antes.
 
 -- Paso 9 Generar scripts de actualización de indicadores en el srm con el nuevo elemento de tema
---Ejecutar el script  /indicators/etc/helpers/ISTACNORMA-689-actualizacion-esquema-temas-v3/02_generate_migration_sql
+--Ejecutar el script  /indicators/etc/changes-from-release/12.1.2/db/indicators/postgresql/02_generate_migration_sql.sql
 
 -- Paso 10 Si todo fue bien ejecutar el resultado del script anterior en la bd del srm.
 
@@ -102,7 +103,7 @@ ORDER BY
     iv.id;
 
 -- Paso 12. Ejecutar el script de limpieza  que borra las tablas de adecuación
---/indicators/etc/helpers/ISTACNORMA-689-actualizacion-esquema-temas-v3/04_cleanup_temp_tables.sql
+--/indicators/etc/changes-from-release/12.1.2/db/indicators/postgresql/04_cleanup_temp_tables.sql
 
 -- Paso 13 Desde la app de Indicadores, pestaña Indicadores ejecutar acción "Actualizar caché de temas"
 
