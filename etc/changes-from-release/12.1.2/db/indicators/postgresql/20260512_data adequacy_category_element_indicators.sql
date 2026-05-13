@@ -14,7 +14,7 @@
 -- Ej. Se pone en  /indicators/etc/helpers/ISTACNORMA-689-actualizacion-esquema-temas-v3/indicadores.csv y con esa información se rellena script  /indicators/etc/helpers/ISTACNORMA-689-actualizacion-esquema-temas-v3/01_create_temp_mig_category_element.sql
 --los valores del insert "INSERT INTO temp_mig_category_element"
 
---Paso 1. Ejecutar los 2 scripts de la carpeta helpers /indicators/etc/helpers/ISTACNORMA-689-actualizacion-esquema-temas-v3 en la base de datos de indicadores_bd
+--Paso 1. Ejecutar en la BD indicadores_bd. Ejecutar los 2 scripts de la carpeta helpers /indicators/etc/helpers/ISTACNORMA-689-actualizacion-esquema-temas-v3
 -- /indicators/etc/helpers/ISTACNORMA-689-actualizacion-esquema-temas-v3/01_create_temp_mig_category_element.sql
 
 
