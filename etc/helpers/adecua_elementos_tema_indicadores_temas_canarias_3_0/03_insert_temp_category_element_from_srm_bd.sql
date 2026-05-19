@@ -4,6 +4,10 @@
 
 TRUNCATE TABLE temp_category_element;
 
+
+--ATENCIÓN Poner  en WHERE cs_aa.urn = 'urn:sdmx:org.sdmx.infomodel.categoryscheme.CategoryScheme=ISTAC:TEMAS_CANARIAS(03.000)' la versión de TEMAS CANARIAS que corresponde según indique
+--el equipo de auditoría.
+
 INSERT INTO temp_category_element (
     category_code,
     category_element_urn,

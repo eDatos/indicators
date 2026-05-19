@@ -44,10 +44,10 @@ SELECT DISTINCT new_category_element
 -- Paso 8.1 Ejecutar el script --/indicators/etc/changes-from-release/12.1.2/db/indicators/postgresql/05_select_backup_current_category_element.sql
 -- Paso 8.2 Guardar los resultados en un archivo sql para tenerlos de referencia de lo que había antes.
 
--- Paso 9 Generar scripts de actualización de indicadores en el srm con el nuevo elemento de tema
+-- Paso 9 Generar scripts de actualización de indicadores en bd indicadores con el nuevo elemento de tema
 --Ejecutar el script  /indicators/etc/changes-from-release/12.1.2/db/indicators/postgresql/02_generate_migration_sql.sql
 
--- Paso 10 Si todo fue bien ejecutar el resultado del script anterior en la bd del srm.
+-- Paso 10 Si todo fue bien ejecutar el resultado del script anterior en la bd de indicadores.
 
 -- Paso 11. Comprobar una vez terminado el proceso que, para cada indicador de temp_mig_category_element su elemento de tema indicado en new_category_element ha quedado asignado al indicador. 
 -- La primera consulta devuelve una fila por indicador afectado con el resultado de la comprobación.
