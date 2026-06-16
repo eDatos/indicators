@@ -582,8 +582,8 @@ public class IndicatorGeneralPanel extends VLayout {
         productionDescriptorsForm.setValue(IndicatorDS.PRODUCTION_VALIDATION_USER, indicatorDto.getProductionValidationUser());
         productionDescriptorsForm.setValue(IndicatorDS.CREATION_DATE, indicatorDto.getCreatedDate());
         productionDescriptorsForm.setValue(IndicatorDS.CREATION_USER, indicatorDto.getCreatedBy());
-        productionDescriptorsForm.setValue(IndicatorDS.LAST_UPDATE_DATE, indicatorDto.getLastUpdated());
-        productionDescriptorsForm.setValue(IndicatorDS.LAST_UPDATE_USER, indicatorDto.getLastUpdatedBy());
+        productionDescriptorsForm.setValue(IndicatorDS.LAST_UPDATE_DATE, indicatorDto.getLastUpdate());
+        productionDescriptorsForm.setValue(IndicatorDS.LAST_UPDATE_USER, indicatorDto.getLastUpdateBy());
 
         // Quantity
         quantityForm.setValue(indicatorDto.getQuantity());
@@ -631,8 +631,8 @@ public class IndicatorGeneralPanel extends VLayout {
         productionDescriptorsEditionForm.setValue(IndicatorDS.PRODUCTION_VALIDATION_USER, indicatorDto.getProductionValidationUser());
         productionDescriptorsEditionForm.setValue(IndicatorDS.CREATION_DATE, indicatorDto.getCreatedDate());
         productionDescriptorsEditionForm.setValue(IndicatorDS.CREATION_USER, indicatorDto.getCreatedBy());
-        productionDescriptorsEditionForm.setValue(IndicatorDS.LAST_UPDATE_DATE, indicatorDto.getLastUpdated());
-        productionDescriptorsEditionForm.setValue(IndicatorDS.LAST_UPDATE_USER, indicatorDto.getLastUpdatedBy());
+        productionDescriptorsEditionForm.setValue(IndicatorDS.LAST_UPDATE_DATE, indicatorDto.getLastUpdate());
+        productionDescriptorsEditionForm.setValue(IndicatorDS.LAST_UPDATE_USER, indicatorDto.getLastUpdateBy());
 
         // Quantity
         quantityEditionForm.setIndicator(indicatorDto);

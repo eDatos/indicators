@@ -85,7 +85,7 @@ public class Dto2DoMapperImpl extends CommonDto2DoMapperImpl implements Dto2DoMa
         } else {
             target = updateIndicatorSystemVersion(ctx, source);
         }
-        updateIndicatorSystemVersionModifiableMetadata(source, target);
+        updateIndicatorSystemVersionModifiableMetadata(ctx, source, target);
         return target;
     }
 
@@ -100,7 +100,7 @@ public class Dto2DoMapperImpl extends CommonDto2DoMapperImpl implements Dto2DoMa
         return target;
     }
 
-    private IndicatorsSystemVersion updateIndicatorSystemVersionModifiableMetadata(IndicatorsSystemDto source, IndicatorsSystemVersion target) throws MetamacException {
+    private IndicatorsSystemVersion updateIndicatorSystemVersionModifiableMetadata(ServiceContext ctx, IndicatorsSystemDto source, IndicatorsSystemVersion target) throws MetamacException {
 
         target.setTitle(internationalStringDtoToDo(source.getTitle(), target.getTitle(), ServiceExceptionParameters.INDICATORS_SYSTEM_TITLE));
         target.setAcronym(internationalStringDtoToDo(source.getAcronym(), target.getAcronym(), ServiceExceptionParameters.INDICATORS_SYSTEM_ACRONYM));
@@ -109,6 +109,8 @@ public class Dto2DoMapperImpl extends CommonDto2DoMapperImpl implements Dto2DoMa
 
         // Optimistic locking: Update "update date" attribute to force update to root entity, to increase attribute "version"
         target.setUpdateDate(new DateTime());
+        target.setLastUpdate(new DateTime());
+        target.setLastUpdateBy(ctx.getUserId());
 
         return target;
     }
@@ -277,6 +279,8 @@ public class Dto2DoMapperImpl extends CommonDto2DoMapperImpl implements Dto2DoMa
 
         // Optimistic locking: Update "update date" attribute to force update to root entity, to increase attribute "version"
         target.setUpdateDate(new DateTime());
+        target.setLastUpdate(new DateTime());
+        target.setLastUpdateBy(ctx.getUserId());
 
         // Attributes modifiables
         target.setTitle(internationalStringDtoToDo(source.getTitle(), target.getTitle(), ServiceExceptionParameters.INDICATOR_TITLE));

@@ -438,6 +438,8 @@ public class IndicatorsSystemsServiceImpl extends IndicatorsSystemsServiceImplBa
         // Update proc status
         indicatorsSystemInProduction.setProcStatus(IndicatorsSystemProcStatusEnum.PUBLISHED);
         indicatorsSystemInProduction.setPublicationDate(new DateTime());
+        indicatorsSystemInProduction.setLastUpdate(new DateTime());
+        indicatorsSystemInProduction.setLastUpdateBy(ctx.getUserId());
         indicatorsSystemInProduction.setPublicationUser(ctx.getUserId());
         indicatorsSystemInProduction = getIndicatorsSystemVersionRepository().save(indicatorsSystemInProduction);
 
@@ -634,6 +636,9 @@ public class IndicatorsSystemsServiceImpl extends IndicatorsSystemsServiceImplBa
         checkIndicatorsSystemVersionInProduction(indicatorsSystemVersion);
 
         // Update
+        indicatorsSystemVersion.setLastUpdate(new DateTime());
+        indicatorsSystemVersion.setLastUpdateBy(ctx.getUserId());
+        getIndicatorsSystemVersionRepository().save(indicatorsSystemVersion);
         return getDimensionRepository().save(dimension);
     }
 
@@ -661,7 +666,7 @@ public class IndicatorsSystemsServiceImpl extends IndicatorsSystemsServiceImplBa
         ElementLevel elementLevel = dimension.getElementLevel();
 
         // Delete
-        deleteElementLevel(elementLevel);
+        deleteElementLevel(ctx, elementLevel);
     }
 
     @Override
@@ -738,6 +743,9 @@ public class IndicatorsSystemsServiceImpl extends IndicatorsSystemsServiceImplBa
         checkIndicatorsSystemVersionInProduction(indicatorsSystemVersion);
 
         // Update
+        indicatorsSystemVersion.setLastUpdate(new DateTime());
+        indicatorsSystemVersion.setLastUpdateBy(ctx.getUserId());
+        getIndicatorsSystemVersionRepository().save(indicatorsSystemVersion);
         return getIndicatorInstanceRepository().save(indicatorInstance);
     }
 
@@ -765,7 +773,7 @@ public class IndicatorsSystemsServiceImpl extends IndicatorsSystemsServiceImplBa
         ElementLevel elementLevel = indicatorInstance.getElementLevel();
 
         // Delete
-        deleteElementLevel(elementLevel);
+        deleteElementLevel(ctx, elementLevel);
     }
 
     @Override
@@ -1416,6 +1424,8 @@ public class IndicatorsSystemsServiceImpl extends IndicatorsSystemsServiceImplBa
 
         // Retrieve indicators system version and check it is in production
         IndicatorsSystemVersion indicatorsSystemVersion = retrieveIndicatorsSystemProcStatusInProduction(ctx, indicatorsSystemUuid, true);
+        indicatorsSystemVersion.setLastUpdate(new DateTime());
+        indicatorsSystemVersion.setLastUpdateBy(ctx.getUserId());
 
         if (elementLevel.getParent() == null) {
             // Add to first level in indicators system
@@ -1473,6 +1483,8 @@ public class IndicatorsSystemsServiceImpl extends IndicatorsSystemsServiceImplBa
         // Check indicators system proc status
         IndicatorsSystemVersion indicatorsSystemVersion = elementLevel.getIndicatorsSystemVersion();
         checkIndicatorsSystemVersionInProduction(indicatorsSystemVersion);
+        indicatorsSystemVersion.setLastUpdate(new DateTime());
+        indicatorsSystemVersion.setLastUpdateBy(ctx.getUserId());
 
         // Check target parent is not children of this dimension (only when element is a dimension)
         if (parentTargetUuid != null && elementLevel.getDimension() != null) {
@@ -1531,10 +1543,11 @@ public class IndicatorsSystemsServiceImpl extends IndicatorsSystemsServiceImplBa
             elementLevel = updateElementLevel(elementLevel);
         }
 
+        getIndicatorsSystemVersionRepository().save(indicatorsSystemVersion);
         return elementLevel;
     }
 
-    private void deleteElementLevel(ElementLevel elementLevel) throws MetamacException {
+    private void deleteElementLevel(ServiceContext ctx, ElementLevel elementLevel) throws MetamacException {
 
         // Check indicators system proc status
         IndicatorsSystemVersion indicatorsSystemVersion = elementLevel.getIndicatorsSystemVersion();
@@ -1549,6 +1562,11 @@ public class IndicatorsSystemsServiceImpl extends IndicatorsSystemsServiceImplBa
         }
         elementsAtLevel.remove(elementLevel);
         updateIndicatorsSystemElementsOrdersInLevelRemovingElement(elementsAtLevel, elementLevel, elementLevel.getOrderInLevel());
+
+        // Update system version last update date
+        indicatorsSystemVersion.setLastUpdate(new DateTime());
+        indicatorsSystemVersion.setLastUpdateBy(ctx.getUserId());
+        getIndicatorsSystemVersionRepository().save(indicatorsSystemVersion);
 
         // Delete
         getElementLevelRepository().delete(elementLevel);

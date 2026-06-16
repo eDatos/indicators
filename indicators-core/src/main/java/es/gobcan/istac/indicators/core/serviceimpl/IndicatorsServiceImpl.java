@@ -602,6 +602,8 @@ public class IndicatorsServiceImpl extends IndicatorsServiceImplBase {
         // Update indicator version metadata
         indicatorInProduction.setProcStatus(IndicatorProcStatusEnum.PUBLISHED);
         indicatorInProduction.setPublicationDate(new DateTime());
+        indicatorInProduction.setLastUpdate(new DateTime());
+        indicatorInProduction.setLastUpdateBy(ctx.getUserId());
         indicatorInProduction.setPublicationUser(ctx.getUserId());
         indicatorInProduction.setPublicationFailedDate(null);
         indicatorInProduction.setPublicationFailedUser(null);
@@ -664,6 +666,8 @@ public class IndicatorsServiceImpl extends IndicatorsServiceImplBase {
         indicatorInDiffusion.setProcStatus(IndicatorProcStatusEnum.ARCHIVED);
         indicatorInDiffusion.setArchiveDate(new DateTime());
         indicatorInDiffusion.setArchiveUser(ctx.getUserId());
+        indicatorInDiffusion.setLastUpdate(new DateTime());
+        indicatorInDiffusion.setLastUpdateBy(ctx.getUserId());
         indicatorInDiffusion = getIndicatorVersionRepository().save(indicatorInDiffusion);
 
         try {
@@ -803,6 +807,8 @@ public class IndicatorsServiceImpl extends IndicatorsServiceImplBase {
         // Update indicator adding dataSource
         indicatorVersion.addDataSource(dataSource);
         indicatorVersion.setNeedsUpdate(Boolean.TRUE);
+        indicatorVersion.setLastUpdate(new DateTime());
+        indicatorVersion.setLastUpdateBy(ctx.getUserId());
         getIndicatorVersionRepository().save(indicatorVersion);
 
         return dataSource;
@@ -840,6 +846,8 @@ public class IndicatorsServiceImpl extends IndicatorsServiceImplBase {
 
         IndicatorVersion indicatorVersion = updatedDataSource.getIndicatorVersion();
         indicatorVersion.setNeedsUpdate(Boolean.TRUE);
+        indicatorVersion.setLastUpdate(new DateTime());
+        indicatorVersion.setLastUpdateBy(ctx.getUserId());
         getIndicatorVersionRepository().save(indicatorVersion);
 
         return updatedDataSource;

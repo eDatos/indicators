@@ -6,9 +6,10 @@ import java.util.Map;
 
 import org.codehaus.jackson.annotate.JsonIgnore;
 import org.codehaus.jackson.annotate.JsonPropertyOrder;
+import org.joda.time.DateTime;
 
-@JsonPropertyOrder({"id", "kind", "selfLink", "code", "version", "title", "acronym", "subjectCode", "subjectTitle", "systemSurveyLinks", "quantity", "conceptDescription", "notes", "data",
-        "mainIndicator"})
+@JsonPropertyOrder({"id", "kind", "selfLink", "code", "version", "lastUpdate", "title", "acronym", "subjectCode", "subjectTitle", "systemSurveyLinks", "quantity", "conceptDescription", "notes",
+        "data", "mainIndicator"})
 public class IndicatorBaseType implements Serializable {
 
     private static final long   serialVersionUID   = 6882302798656723943L;
@@ -30,6 +31,8 @@ public class IndicatorBaseType implements Serializable {
     private QuantityType        quantity           = null;
     private Map<String, String> conceptDescription = null;
     private Map<String, String> notes              = null;
+
+    private DateTime            lastUpdate         = null;
 
     private MetadataType        metadata;
     private DataType            data;
@@ -143,6 +146,14 @@ public class IndicatorBaseType implements Serializable {
 
     public void setNotes(Map<String, String> notes) {
         this.notes = notes;
+    }
+
+    public DateTime getLastUpdate() {
+        return lastUpdate;
+    }
+
+    public void setLastUpdate(DateTime lastUpdate) {
+        this.lastUpdate = lastUpdate;
     }
 
     public MetadataType getMetadata() {

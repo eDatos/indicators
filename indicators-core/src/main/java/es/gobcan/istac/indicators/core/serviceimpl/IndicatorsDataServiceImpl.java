@@ -81,6 +81,7 @@ import es.gobcan.istac.indicators.core.domain.IndicatorVersionLastValueCache;
 import es.gobcan.istac.indicators.core.domain.IndicatorVersionMeasureCoverage;
 import es.gobcan.istac.indicators.core.domain.IndicatorVersionProperties;
 import es.gobcan.istac.indicators.core.domain.IndicatorVersionTimeCoverage;
+import es.gobcan.istac.indicators.core.domain.IndicatorsSystemVersion;
 import es.gobcan.istac.indicators.core.domain.MeasureValue;
 import es.gobcan.istac.indicators.core.domain.Quantity;
 import es.gobcan.istac.indicators.core.domain.TimeValue;
@@ -456,7 +457,7 @@ public class IndicatorsDataServiceImpl extends IndicatorsDataServiceImplBase {
             manageDatabaseViewForLastVersion(ctx, indicatorVersion);
 
             // No more inconsistent data, no more needs update
-            markIndicatorVersionAsDataUpdated(indicatorVersion);
+            markIndicatorVersionAsDataUpdated(ctx, indicatorVersion);
         } catch (Exception e) {
             deleteDatasetRepositoryIfExists(datasetRepoDto);
             if (e instanceof MetamacException) {
@@ -1724,17 +1725,32 @@ public class IndicatorsDataServiceImpl extends IndicatorsDataServiceImplBase {
     }
 
     // No more inconsistent data, no more needs update, update last populate date
-    private void markIndicatorVersionAsDataUpdated(IndicatorVersion indicatorVersion) {
+    private void markIndicatorVersionAsDataUpdated(ServiceContext ctx, IndicatorVersion indicatorVersion) {
         indicatorVersion.setNeedsUpdate(Boolean.FALSE);
         indicatorVersion.setLastPopulateDate(new DateTime());
+        indicatorVersion.setLastUpdate(new DateTime());
+        indicatorVersion.setLastUpdateBy(ctx.getUserId());
         indicatorVersion = getIndicatorVersionRepository().save(indicatorVersion);
-        markIndicatorInstancesAsDataUpdated(indicatorVersion);
+        markIndicatorInstancesAsDataUpdated(ctx, indicatorVersion);
     }
 
-    private void markIndicatorInstancesAsDataUpdated(IndicatorVersion indicatorVersion) {
+    private void markIndicatorInstancesAsDataUpdated(ServiceContext ctx, IndicatorVersion indicatorVersion) {
+        Set<Long> updatedSystemVersionIds = new HashSet<Long>();
         for (IndicatorInstance instance : indicatorVersion.getIndicator().getIndicatorsInstances()) {
             instance.setLastPopulateDate(new DateTime());
             getIndicatorInstanceRepository().save(instance);
+
+            // Propagate lastUpdate to the containing system version.
+            // Uses a direct SQL UPDATE (bypassing Hibernate optimistic locking) to avoid
+            // StaleObjectStateException when concurrent Kafka threads process the same system version.
+            // Case of problem: 1. Publish dataset that send kafka dataset message and kafka message for all associated queries.
+            // Indicators has two consumers (for query topic and dataset topic) Two messages come to indicators
+            // and can update the same IndicatorSystem at the same time.
+            IndicatorsSystemVersion systemVersion = instance.getElementLevel().getIndicatorsSystemVersion();
+            if (systemVersion != null && !updatedSystemVersionIds.contains(systemVersion.getId())) {
+                getIndicatorsSystemVersionRepository().updateLastUpdateById(systemVersion.getId(), new DateTime(), ctx.getUserId());
+                updatedSystemVersionIds.add(systemVersion.getId());
+            }
         }
     }
 

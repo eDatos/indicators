@@ -8,7 +8,7 @@ import org.apache.commons.lang.builder.ToStringStyle;
 import org.codehaus.jackson.annotate.JsonPropertyOrder;
 import org.joda.time.DateTime;
 
-@JsonPropertyOrder({"id", "kind", "selfLink", "code", "version", "publicationDate", "title", "operational", "acronym", "statisticalOperationLink", "description", "objective"})
+@JsonPropertyOrder({"id", "kind", "selfLink", "code", "version", "publicationDate", "lastUpdate", "title", "operational", "acronym", "statisticalOperationLink", "description", "objective"})
 public class IndicatorsSystemBaseType implements Serializable {
 
     private static final long   serialVersionUID         = 5785494152459693755L;
@@ -20,6 +20,7 @@ public class IndicatorsSystemBaseType implements Serializable {
     private String              code                     = null;
     private String              version                  = null;
     private DateTime            publicationDate          = null;
+    private DateTime            lastUpdate               = null;
 
     private Map<String, String> title                    = null;
     private Map<String, String> acronym                  = null;
@@ -74,6 +75,14 @@ public class IndicatorsSystemBaseType implements Serializable {
 
     public void setPublicationDate(DateTime publicationDate) {
         this.publicationDate = publicationDate;
+    }
+
+    public DateTime getLastUpdate() {
+        return lastUpdate;
+    }
+
+    public void setLastUpdate(DateTime lastUpdate) {
+        this.lastUpdate = lastUpdate;
     }
 
     public Map<String, String> getTitle() {

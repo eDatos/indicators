@@ -419,8 +419,8 @@ public class SystemGeneralPanel extends VLayout {
         productionForm.setValue(IndicatorsSystemsDS.PROD_VALID_USER, indicatorSystemDto.getProductionValidationUser());
         productionForm.setValue(IndicatorsSystemsDS.CREATION_DATE, indicatorSystemDto.getCreatedDate());
         productionForm.setValue(IndicatorsSystemsDS.CREATION_USER, indicatorSystemDto.getCreatedBy());
-        productionForm.setValue(IndicatorsSystemsDS.LAST_UPDATE_DATE, indicatorSystemDto.getLastUpdated());
-        productionForm.setValue(IndicatorsSystemsDS.LAST_UPDATE_USER, indicatorSystemDto.getLastUpdatedBy());
+        productionForm.setValue(IndicatorsSystemsDS.LAST_UPDATE_DATE, indicatorSystemDto.getLastUpdate());
+        productionForm.setValue(IndicatorsSystemsDS.LAST_UPDATE_USER, indicatorSystemDto.getLastUpdateBy());
 
         // Diffusion Descriptors
         diffusionForm.setValue(IndicatorsSystemsDS.DIFF_VALID_DATE, DateUtils.getFormattedDate(indicatorSystemDto.getDiffusionValidationDate()));
@@ -458,8 +458,8 @@ public class SystemGeneralPanel extends VLayout {
         productionEditionForm.setValue(IndicatorsSystemsDS.PROD_VALID_USER, indicatorSystemDto.getProductionValidationUser());
         productionEditionForm.setValue(IndicatorsSystemsDS.CREATION_DATE, indicatorSystemDto.getCreatedDate());
         productionEditionForm.setValue(IndicatorsSystemsDS.CREATION_USER, indicatorSystemDto.getCreatedBy());
-        productionEditionForm.setValue(IndicatorsSystemsDS.LAST_UPDATE_DATE, indicatorSystemDto.getLastUpdated());
-        productionEditionForm.setValue(IndicatorsSystemsDS.LAST_UPDATE_USER, indicatorSystemDto.getLastUpdatedBy());
+        productionEditionForm.setValue(IndicatorsSystemsDS.LAST_UPDATE_DATE, indicatorSystemDto.getLastUpdate());
+        productionEditionForm.setValue(IndicatorsSystemsDS.LAST_UPDATE_USER, indicatorSystemDto.getLastUpdateBy());
 
         // Diffusion Descriptors
         diffusionEditionForm.setValue(IndicatorsSystemsDS.DIFF_VALID_DATE, DateUtils.getFormattedDate(indicatorSystemDto.getDiffusionValidationDate()));

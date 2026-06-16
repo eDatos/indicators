@@ -869,6 +869,7 @@ public class Do2TypeMapperImpl implements Do2TypeMapper {
         target.setSelfLink(createUrlIndicator(source.getIndicator()));
         target.setCode(source.getIndicator().getCode());
         target.setVersion(source.getVersionNumber());
+        target.setLastUpdate(source.getLastUpdate());
         target.setTitle(MapperUtil.getLocalisedLabel(source.getTitle(), metadataProperties.getDefaultInternationalizationLanguage()));
         target.setAcronym(MapperUtil.getLocalisedLabel(source.getAcronym(), metadataProperties.getDefaultInternationalizationLanguage()));
         CategoryResourceInternal category = srmRestObjectsMapper.getCategoriesByCategoryElement().get(source.getCategoryElement().getCode());
@@ -1111,6 +1112,7 @@ public class Do2TypeMapperImpl implements Do2TypeMapper {
         target.setParentLink(new LinkType(IndicatorsRestConstants.KIND_INDICATOR_INSTANCES, href));
 
         target.setSystemCode(indicatorsSystem.getCode());
+        target.setLastUpdate(sourceIndicatorVersion.getLastUpdate());
         target.setTitle(MapperUtil.getLocalisedLabel(sourceIndicatorInstance.getTitle(), metadataProperties.getDefaultInternationalizationLanguage()));
 
         target.setConceptDescription(MapperUtil.getLocalisedLabel(sourceIndicatorVersion.getConceptDescription(), metadataProperties.getDefaultInternationalizationLanguage()));
@@ -1494,6 +1496,7 @@ public class Do2TypeMapperImpl implements Do2TypeMapper {
         target.setSelfLink(selfLinkURL);
         target.setVersion(source.getVersionNumber());
         target.setPublicationDate(source.getPublicationDate());
+        target.setLastUpdate(source.getLastUpdate());
         target.setOperational(Boolean.TRUE.equals(source.getIndicatorsSystem().getIsOperational()));
     }
 

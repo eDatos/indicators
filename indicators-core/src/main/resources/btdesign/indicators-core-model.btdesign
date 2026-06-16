@@ -648,6 +648,10 @@ Application Indicators {
             
            	"Last update to optimistic locking"
 			DateTimeTZ updateDate nullable;
+			"Date when the system data or metadata was last updated (business date, not audit)"
+			DateTimeTZ lastUpdate nullable;
+			"User who last updated the system data or metadata"
+			String lastUpdateBy nullable;
 
 			// Relations
 			"Indicator system"
@@ -665,6 +669,7 @@ Application Indicators {
             	@IndicatorsSystemVersion retrieveIndicatorsSystemVersion(String uuid, String versionNumber);
             	findByCondition(PagingParameter pagingParameter);
             	List<@IndicatorsSystemVersion> retrieveIndicatorsSystemPublishedForIndicator(String indicatorUuid) throws MetamacException;
+            	void updateLastUpdateById(Long id, DateTimeTZ lastUpdate, String lastUpdateBy);
 			}
 		} 
 			    
@@ -876,7 +881,11 @@ Application Indicators {
 			DateTimeTZ updateDate nullable;
 			"Date when the indicator was populated for the last time"
 			DateTimeTZ lastPopulateDate nullable;
-					
+			"Date when the indicator data or metadata was last updated (business date, not audit)"
+			DateTimeTZ lastUpdate nullable;
+			"User who last updated the indicator data or metadata"
+			String lastUpdateBy nullable;
+
 			// Relations
 			"Last value cache"
 			- Set<@IndicatorVersionLastValueCache> lastValuesCache cascade="delete-orphan" fetch="lazy" inverse <-> indicatorVersion;
@@ -1593,6 +1602,10 @@ Application Indicators {
 			String diffusionValidationUser;
 			"Date when the indicators system was published"
 			JAVADATE publicationDate;
+			"Date when the system data or metadata was last updated"
+			JAVADATE lastUpdate;
+			"User who last updated the system data or metadata"
+			String lastUpdateBy;
 			"User who published"
 			String publicationUser;
 			"Date when the indicators system was archived"
@@ -1708,12 +1721,16 @@ Application Indicators {
 			String publicationFailedUser;
 			"Date when the indicator was published"
 			JAVADATE publicationDate;
+			"Date when the indicator data or metadata was last updated"
+			JAVADATE lastUpdate;
+			"User who last updated the indicator data or metadata"
+			String lastUpdateBy;
 			"User who published"
 			String publicationUser;
 			"Date when the indicators system was archived"
 			JAVADATE archiveDate;
 			"User who archived"
-			String archiveUser; 
+			String archiveUser;
 			"Version to optimistic locking"
 			Long versionOptimisticLocking;
 			
