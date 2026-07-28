@@ -287,11 +287,17 @@ public class IndicatorsDataServiceImpl extends IndicatorsDataServiceImplBase {
             Indicator indicator = indicatorVersion.getIndicator();
             String diffusionVersion = indicator.getIsPublished() ? indicator.getDiffusionVersionNumber() : null;
 
-            populateAndCreateCachesForIndicatorVersion(ctx, indicatorUuid, indicatorVersionNumber);
+            try {
+                populateAndCreateCachesForIndicatorVersion(ctx, indicatorUuid, indicatorVersionNumber);
 
-            // After diffusion version's data is populated all related systems must update their versions
-            if (IndicatorsVersionUtils.equalsVersionNumber(indicatorVersion.getVersionNumber(), diffusionVersion) && indicator.getIsPublished()) {
-                indicator = changeDiffusionVersion(indicator);
+                // After diffusion version's data is populated all related systems must update their versions
+                if (IndicatorsVersionUtils.equalsVersionNumber(indicatorVersion.getVersionNumber(), diffusionVersion) && indicator.getIsPublished()) {
+                    indicator = changeDiffusionVersion(indicator);
+                }
+            } catch (MetamacException e) {
+                // Data is left inconsistent, so the version must keep showing that it needs an update
+                markIndicatorVersionNeedsUpdate(indicatorUuid, indicatorVersionNumber);
+                throw e;
             }
             return indicator;
         } else {
@@ -1739,6 +1745,17 @@ public class IndicatorsDataServiceImpl extends IndicatorsDataServiceImplBase {
         }
     }
 
+    private void markIndicatorVersionNeedsUpdate(String indicatorUuid, String versionNumber) {
+        try {
+            IndicatorVersion indicatorVersion = getIndicatorVersionRepository().retrieveIndicatorVersion(indicatorUuid, versionNumber);
+            if (indicatorVersion != null) {
+                markIndicatorsNeedsUpdateTransactional(Collections.singletonList(indicatorVersion));
+            }
+        } catch (Exception e) {
+            LOG.error("Error marking needsUpdate for indicator {} version {}", new Object[]{indicatorUuid, versionNumber, e});
+        }
+    }
+
     /*
      * Given an indicator, the old dataset repository is replaced and deleted and a new one is assigned
      */
@@ -2568,8 +2585,8 @@ public class IndicatorsDataServiceImpl extends IndicatorsDataServiceImplBase {
                 LOG.info("Updating IndicatorVersion from topic 'jaxi_publications': code = {}, version = {}", indicatorVersion.getIndicator().getCode(), indicatorVersion.getVersionNumber());
                 populateIndicatorVersionData(ctx, indicator.getUuid(), indicatorVersion.getVersionNumber());
             } catch (MetamacException e) {
-                LOG.error("Error populating IndicatorVersion from topic 'jaxi_publications'. Indicator: {}, Version: {}", indicatorVersion.getIndicator().getCode(),
-                        indicatorVersion.getVersionNumber());
+                LOG.error("Error populating IndicatorVersion from topic 'jaxi_publications'. Indicator: {}, Version: {}", new Object[]{indicatorVersion.getIndicator().getCode(),
+                        indicatorVersion.getVersionNumber(), e});
                 failedPopulationIndicators.add(indicatorVersion);
             }
         }

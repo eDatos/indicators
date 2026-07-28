@@ -1,0 +1,38 @@
+{
+  "version": "2.0",
+  "class": "dataset",
+  "label": "Test: indicator with invalid time value",
+  "source": "Test source",
+  "updated": "2023-01-01",
+  "extension": {
+    "datasetid": "test-invalid",
+    "survey": "Test survey",
+    "metadata": [
+      {
+        "title": "Test indicator with invalid time value",
+        "href": "http://test.example.com/test-invalid.px"
+      }
+    ]
+  },
+  "id": ["Periodo"],
+  "size": [2],
+  "role": {
+    "time": ["Periodo"]
+  },
+  "value": [100, 200],
+  "dimension": {
+    "Periodo": {
+      "label": "Periodo",
+      "category": {
+        "index": {
+          "2023M01": 0,
+          "TT": 1
+        },
+        "label": {
+          "2023M01": "January 2023",
+          "TT": "Invalid period"
+        }
+      }
+    }
+  }
+}
