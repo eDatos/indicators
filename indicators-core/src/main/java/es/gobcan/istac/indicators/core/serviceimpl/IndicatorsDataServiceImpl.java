@@ -47,7 +47,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import es.gobcan.istac.edatos.dataset.repository.domain.AttributeAttachmentLevelEnum;
 import es.gobcan.istac.edatos.dataset.repository.dto.AttributeDto;
@@ -239,6 +238,7 @@ public class IndicatorsDataServiceImpl extends IndicatorsDataServiceImplBase {
 
         // avoid populating archived
         if (indicator.getIsPublished()) {
+            markIndicatorVersionNeedsUpdate(indicatorUuid, indicator.getDiffusionVersionNumber());
             try {
                 indicator = populateIndicatorVersionData(ctx, indicatorUuid, indicator.getDiffusionVersionNumber());
             } catch (MetamacException e) {
@@ -247,6 +247,7 @@ public class IndicatorsDataServiceImpl extends IndicatorsDataServiceImplBase {
             }
         }
         if (indicator.getProductionVersionNumber() != null) {
+            markIndicatorVersionNeedsUpdate(indicatorUuid, indicator.getProductionVersionNumber());
             try {
                 populateIndicatorVersionData(ctx, indicatorUuid, indicator.getProductionVersionNumber());
             } catch (MetamacException e) {
@@ -1719,7 +1720,7 @@ public class IndicatorsDataServiceImpl extends IndicatorsDataServiceImplBase {
 
     private void markIndicatorsVersionWhichNeedsUpdate(ServiceContext ctx, List<String> dataDefinitionsUuids) throws MetamacException {
         List<IndicatorVersion> pendingIndicators = getIndicatorVersionRepository().findIndicatorsVersionLinkedToAnyDataUuids(dataDefinitionsUuids);
-        markIndicatorsNeedsUpdateTransactional(pendingIndicators);
+        markIndicatorsNeedsUpdate(pendingIndicators);
     }
 
     // No more inconsistent data, no more needs update, update last populate date
@@ -1737,8 +1738,7 @@ public class IndicatorsDataServiceImpl extends IndicatorsDataServiceImplBase {
         }
     }
 
-    @Transactional(value = "txManager")
-    private void markIndicatorsNeedsUpdateTransactional(List<IndicatorVersion> indicatorsVersion) throws MetamacException {
+    private void markIndicatorsNeedsUpdate(List<IndicatorVersion> indicatorsVersion) throws MetamacException {
         for (IndicatorVersion indicatorVersion : indicatorsVersion) {
             indicatorVersion.setNeedsUpdate(Boolean.TRUE);
             getIndicatorVersionRepository().save(indicatorVersion);
@@ -1749,7 +1749,7 @@ public class IndicatorsDataServiceImpl extends IndicatorsDataServiceImplBase {
         try {
             IndicatorVersion indicatorVersion = getIndicatorVersionRepository().retrieveIndicatorVersion(indicatorUuid, versionNumber);
             if (indicatorVersion != null) {
-                markIndicatorsNeedsUpdateTransactional(Collections.singletonList(indicatorVersion));
+                markIndicatorsNeedsUpdate(Collections.singletonList(indicatorVersion));
             }
         } catch (Exception e) {
             LOG.error("Error marking needsUpdate for indicator {} version {}", new Object[]{indicatorUuid, versionNumber, e});
@@ -2576,6 +2576,8 @@ public class IndicatorsDataServiceImpl extends IndicatorsDataServiceImplBase {
 
         List<IndicatorVersion> failedPopulationIndicators = new ArrayList<>();
         List<IndicatorVersion> pendingIndicators = getJsonStatIndicatorsVersionsByResourceId(datasetId);
+
+        markIndicatorsNeedsUpdate(pendingIndicators);
 
         LOG.info("Total indicatorsVersions that needs to be updated from kafka message with datasetId= {} are {}", datasetId, pendingIndicators.size());
         for (IndicatorVersion indicatorVersion : pendingIndicators) {
