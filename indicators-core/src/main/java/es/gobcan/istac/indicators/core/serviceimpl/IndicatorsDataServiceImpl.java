@@ -913,6 +913,15 @@ public class IndicatorsDataServiceImpl extends IndicatorsDataServiceImplBase {
         return findObservationsExtendedInIndicatorVersion(ctx, indicatorVersion, dataFilter);
     }
 
+    @Override
+    public List<AttributeInstanceDto> findDatasetAndDimensionAttributeInstances(ServiceContext ctx, String datasetId) throws MetamacException {
+        try {
+            return datasetRepositoriesServiceFacade.findAttributesInstances(datasetId);
+        } catch (ApplicationException e) {
+            throw new MetamacException(e, ServiceExceptionType.DATA_POPULATE_DATASETREPO_FIND_ERROR);
+        }
+    }
+
     private IndicatorObservationsExtendedVO findObservationsExtendedInIndicatorVersion(ServiceContext ctx, IndicatorVersion indicatorVersion, IndicatorsDataFilterVO dataFilter)
             throws MetamacException {
 

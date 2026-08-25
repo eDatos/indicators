@@ -9,6 +9,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -92,6 +93,8 @@ import es.gobcan.istac.indicators.rest.types.IndicatorsSystemType;
 import es.gobcan.istac.indicators.rest.types.JsonStatDataType;
 import es.gobcan.istac.indicators.rest.types.JsonStatDimensionType;
 import es.gobcan.istac.indicators.rest.types.LinkType;
+import es.gobcan.istac.indicators.rest.types.MetadataAttributeDimensionType;
+import es.gobcan.istac.indicators.rest.types.MetadataAttributeDimensionsType;
 import es.gobcan.istac.indicators.rest.types.MetadataAttributeType;
 import es.gobcan.istac.indicators.rest.types.MetadataDimensionType;
 import es.gobcan.istac.indicators.rest.types.MetadataGranularityType;
@@ -990,6 +993,7 @@ public class Do2TypeMapperImpl implements Do2TypeMapper {
 
         // ATTRIBUTES
         metadataAttributes.put(PROP_ATTRIBUTE_OBS_CONF, createMetadataAttributeType(PROP_ATTRIBUTE_OBS_CONF));
+        removeAndAttachDimensions(metadataAttributes, source.getDataRepositoryId());
         target.setAttribute(metadataAttributes);
 
         // CHILD LINK
@@ -1085,6 +1089,80 @@ public class Do2TypeMapperImpl implements Do2TypeMapper {
             return AttributeAttachmentLevelEnumType.DIMENSION;
         }
         return AttributeAttachmentLevelEnumType.OBSERVATION;
+    }
+
+    /**
+     * Removes DIMENSION level entries of {@code metadataAttributes} that have no attached dimension in indicators, and sets the
+     * {@code dimensions} branch on the remaining ones, indicating which of the 3 canonical indicators dimensions
+     * (GEOGRAPHICAL/TIME/MEASURE) an attribute is attached to.
+     *
+     * <p>A DIMENSION level attribute with no attached dimension in indicators (source dimension not mappable to
+     * GEOGRAPHICAL/TIME/MEASURE, or the indicator has no codes for it) never produces any stored instance, so it can
+     * never have a value in /data either. Such entries are removed from the catalog instead of being kept with no
+     * {@code dimensions} branch, since they would only mislead a consumer into looking up data that will never exist.
+     * DATASET level entries are never removed here: an empty {@code dimensions} branch is their normal, expected shape.</p>
+     */
+    private void removeAndAttachDimensions(Map<String, MetadataAttributeType> metadataAttributes, String datasetId) throws MetamacException {
+        if (datasetId == null) {
+            return;
+        }
+        Map<String, List<AttributeInstanceDto>> instancesByAttributeId = findInstancesByAttributeId(datasetId);
+
+        Iterator<Map.Entry<String, MetadataAttributeType>> iterator = metadataAttributes.entrySet().iterator();
+        while (iterator.hasNext()) {
+            Map.Entry<String, MetadataAttributeType> entry = iterator.next();
+            if (!AttributeAttachmentLevelEnumType.DIMENSION.equals(entry.getValue().getAttachmentLevel())) {
+                continue;
+            }
+            List<String> attachedDimensionIds = attachedDimensionIds(entry.getKey(), instancesByAttributeId);
+            if (!attachDimensions(entry.getValue(), attachedDimensionIds)) {
+                iterator.remove();
+            }
+        }
+    }
+
+    /**
+     * Returns false (nothing attached) when the attribute has no data in indicators — caller removes it from the catalog.
+     */
+    private boolean attachDimensions(MetadataAttributeType metadataAttribute, List<String> attachedDimensionIds) {
+        if (attachedDimensionIds.isEmpty()) {
+            return false;
+        }
+        metadataAttribute.setDimensions(createMetadataAttributeDimensionsType(attachedDimensionIds));
+        return true;
+    }
+
+    private Map<String, List<AttributeInstanceDto>> findInstancesByAttributeId(String datasetId) throws MetamacException {
+        List<AttributeInstanceDto> instances = indicatorsApiService.findDatasetAndDimensionAttributeInstances(datasetId);
+
+        Map<String, List<AttributeInstanceDto>> instancesByAttributeId = new LinkedHashMap<String, List<AttributeInstanceDto>>();
+        for (AttributeInstanceDto instance : instances) {
+            List<AttributeInstanceDto> attributeInstances = instancesByAttributeId.get(instance.getAttributeId());
+            if (attributeInstances == null) {
+                attributeInstances = new ArrayList<AttributeInstanceDto>();
+                instancesByAttributeId.put(instance.getAttributeId(), attributeInstances);
+            }
+            attributeInstances.add(instance);
+        }
+        return instancesByAttributeId;
+    }
+
+    private List<String> attachedDimensionIds(String attributeId, Map<String, List<AttributeInstanceDto>> instancesByAttributeId) {
+        List<AttributeInstanceDto> attributeInstances = instancesByAttributeId.get(attributeId);
+        return (attributeInstances == null) ? Collections.<String> emptyList() : getAttachedDimensions(attributeInstances);
+    }
+
+    private MetadataAttributeDimensionsType createMetadataAttributeDimensionsType(List<String> attachedDimensionIds) {
+        List<MetadataAttributeDimensionType> dimensionEntries = new ArrayList<MetadataAttributeDimensionType>();
+        for (String attachedDimensionId : attachedDimensionIds) {
+            MetadataAttributeDimensionType dimensionEntry = new MetadataAttributeDimensionType();
+            dimensionEntry.setDimensionId(es.gobcan.istac.indicators.rest.types.IndicatorDataDimensionTypeEnum.valueOf(attachedDimensionId));
+            dimensionEntries.add(dimensionEntry);
+        }
+        MetadataAttributeDimensionsType dimensionsType = new MetadataAttributeDimensionsType();
+        dimensionsType.setDimension(dimensionEntries);
+        dimensionsType.setTotal(dimensionEntries.size());
+        return dimensionsType;
     }
 
     private MetadataAttributeType createMetadataAttributeType(String code) {
@@ -1204,6 +1282,7 @@ public class Do2TypeMapperImpl implements Do2TypeMapper {
 
             // ATTRIBUTES
             metadataAttributes.put(PROP_ATTRIBUTE_OBS_CONF, createMetadataAttributeType(PROP_ATTRIBUTE_OBS_CONF));
+            removeAndAttachDimensions(metadataAttributes, source.getIndicator().getDiffusionIndicatorVersion().getDataRepositoryId());
             target.setAttribute(metadataAttributes);
 
             // CHILD LINK
