@@ -41,7 +41,7 @@ import es.ibestat.jaxi.stream.messages.ExternalItemAvro;
  */
 @RunWith(SpringJUnit4ClassRunner.class)
 @ContextConfiguration(locations = {"classpath:spring/include/indicators-data-service-populate-mockito.xml", "classpath:spring/include/indicators-srm-service-mockito.xml",
-        "classpath:spring/applicationContext-test.xml"})
+        "classpath:spring/include/indicators-notices-service-mockito.xml", "classpath:spring/applicationContext-test.xml"})
 @TransactionConfiguration(defaultRollback = true, transactionManager = "txManager")
 @Transactional
 public class IndicatorsDataServicePopulateTest extends IndicatorsDataBaseTest {
