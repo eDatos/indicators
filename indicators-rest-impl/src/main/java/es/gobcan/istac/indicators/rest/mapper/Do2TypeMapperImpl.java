@@ -1115,21 +1115,12 @@ public class Do2TypeMapperImpl implements Do2TypeMapper {
                 continue;
             }
             List<String> attachedDimensionIds = attachedDimensionIds(entry.getKey(), instancesByAttributeId);
-            if (!attachDimensions(entry.getValue(), attachedDimensionIds)) {
+            if (attachedDimensionIds.isEmpty()) {
                 iterator.remove();
+            } else {
+                entry.getValue().setDimensions(createMetadataAttributeDimensionsType(attachedDimensionIds));
             }
         }
-    }
-
-    /**
-     * Returns false (nothing attached) when the attribute has no data in indicators — caller removes it from the catalog.
-     */
-    private boolean attachDimensions(MetadataAttributeType metadataAttribute, List<String> attachedDimensionIds) {
-        if (attachedDimensionIds.isEmpty()) {
-            return false;
-        }
-        metadataAttribute.setDimensions(createMetadataAttributeDimensionsType(attachedDimensionIds));
-        return true;
     }
 
     private Map<String, List<AttributeInstanceDto>> findInstancesGroupedByAttributeId(String datasetId) throws MetamacException {
