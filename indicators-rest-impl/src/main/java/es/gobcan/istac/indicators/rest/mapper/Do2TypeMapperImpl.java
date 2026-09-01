@@ -1106,7 +1106,7 @@ public class Do2TypeMapperImpl implements Do2TypeMapper {
         if (datasetId == null) {
             return;
         }
-        Map<String, List<AttributeInstanceDto>> instancesByAttributeId = findInstancesByAttributeId(datasetId);
+        Map<String, List<AttributeInstanceDto>> instancesByAttributeId = findInstancesGroupedByAttributeId(datasetId);
 
         Iterator<Map.Entry<String, MetadataAttributeType>> iterator = metadataAttributes.entrySet().iterator();
         while (iterator.hasNext()) {
@@ -1132,7 +1132,7 @@ public class Do2TypeMapperImpl implements Do2TypeMapper {
         return true;
     }
 
-    private Map<String, List<AttributeInstanceDto>> findInstancesByAttributeId(String datasetId) throws MetamacException {
+    private Map<String, List<AttributeInstanceDto>> findInstancesGroupedByAttributeId(String datasetId) throws MetamacException {
         List<AttributeInstanceDto> instances = indicatorsApiService.findDatasetAndDimensionAttributeInstances(datasetId);
 
         Map<String, List<AttributeInstanceDto>> instancesByAttributeId = new LinkedHashMap<String, List<AttributeInstanceDto>>();
