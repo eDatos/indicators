@@ -147,6 +147,63 @@ public class IndicatorsDataServicePopulateTest extends IndicatorsDataBaseTest {
         }
     }
 
+    /* Tests for the population failure counter (EDATOS-5739 redesign) */
+
+    @Test
+    public void testRegisterIndicatorPopulationFailureIncrementsCounter() throws Exception {
+        IndicatorVersion first = indicatorsDataService.registerIndicatorPopulationFailure(getServiceContextAdministrador(), INDICATOR23_UUID, INDICATOR1_VERSION);
+        assertEquals(Integer.valueOf(1), first.getConsecutivePopulationFailures());
+        assertNotNull(first.getFirstPopulationFailureDate());
+        assertNotNull(first.getLastPopulationFailureDate());
+        assertEquals(first.getFirstPopulationFailureDate(), first.getLastPopulationFailureDate());
+
+        IndicatorVersion second = indicatorsDataService.registerIndicatorPopulationFailure(getServiceContextAdministrador(), INDICATOR23_UUID, INDICATOR1_VERSION);
+        assertEquals(Integer.valueOf(2), second.getConsecutivePopulationFailures());
+        // firstPopulationFailureDate marks the start of the streak: must not move on later failures
+        assertEquals(first.getFirstPopulationFailureDate(), second.getFirstPopulationFailureDate());
+        assertTrue(!second.getLastPopulationFailureDate().isBefore(first.getLastPopulationFailureDate()));
+    }
+
+    @Test
+    public void testRegisterIndicatorPopulationFailureThenSuccessResetsCounter() throws Exception {
+        indicatorsDataService.registerIndicatorPopulationFailure(getServiceContextAdministrador(), INDICATOR23_UUID, INDICATOR1_VERSION);
+
+        // INDICATOR23 has no data sources, so populate succeeds trivially (see testPopulateIndicatorDataNoDatasources)
+        indicatorsDataService.populateIndicatorData(getServiceContextAdministrador(), INDICATOR23_UUID);
+
+        IndicatorVersion afterSuccess = indicatorVersionRepository.retrieveIndicatorVersion(INDICATOR23_UUID, INDICATOR1_VERSION);
+        assertEquals(Integer.valueOf(0), afterSuccess.getConsecutivePopulationFailures());
+        assertNull(afterSuccess.getFirstPopulationFailureDate());
+        assertNull(afterSuccess.getLastPopulationFailureDate());
+    }
+
+    @Test
+    public void testClearNeedsUpdateForArchivedVersion() throws Exception {
+        IndicatorVersion version = indicatorVersionRepository.retrieveIndicatorVersion(INDICATOR23_UUID, INDICATOR1_VERSION);
+        version.setNeedsUpdate(Boolean.TRUE);
+        indicatorVersionRepository.save(version);
+        indicatorsDataService.registerIndicatorPopulationFailure(getServiceContextAdministrador(), INDICATOR23_UUID, INDICATOR1_VERSION);
+
+        indicatorsDataService.clearNeedsUpdateForArchivedVersion(getServiceContextAdministrador(), INDICATOR23_UUID, INDICATOR1_VERSION);
+
+        IndicatorVersion cleared = indicatorVersionRepository.retrieveIndicatorVersion(INDICATOR23_UUID, INDICATOR1_VERSION);
+        assertEquals(Boolean.FALSE, cleared.getNeedsUpdate());
+        assertEquals(Integer.valueOf(0), cleared.getConsecutivePopulationFailures());
+        assertNull(cleared.getFirstPopulationFailureDate());
+        assertNull(cleared.getLastPopulationFailureDate());
+    }
+
+    @Test
+    public void testFindIndicatorsVersionNeedsUpdate() throws Exception {
+        IndicatorVersion version = indicatorVersionRepository.retrieveIndicatorVersion(INDICATOR23_UUID, INDICATOR1_VERSION);
+        version.setNeedsUpdate(Boolean.TRUE);
+        indicatorVersionRepository.save(version);
+
+        List<IndicatorVersion> pending = indicatorsDataService.findIndicatorsVersionNeedsUpdate(getServiceContextAdministrador());
+
+        assertTrue(getIndicatorsVersionsUUIDs(pending).contains(version.getUuid()));
+    }
+
     /* Tests for system version change */
 
     @Override
@@ -182,14 +239,10 @@ public class IndicatorsDataServicePopulateTest extends IndicatorsDataBaseTest {
     }
 
     @Test
-    public void testUpdateIndicatorsDataFromExternalDataSource_WhenPopulateFails_ThenNeedsUpdateIsTrue() throws Exception {
+    public void testUpdateIndicatorsDataFromExternalDataSource_MarksPendingIndicatorsNeedsUpdate() throws Exception {
         // Precondition: needsUpdate is false
         IndicatorVersion versionBefore = indicatorVersionRepository.retrieveIndicatorVersion(INDICATOR31_UUID, INDICATOR31_VERSION);
         assertEquals(Boolean.FALSE, versionBefore.getNeedsUpdate());
-
-        // Mock: provider returns a JSON-stat with an invalid time code (TT)
-        String invalidJson = readFile(JSONSTAT_INVALID_TIME_FILE);
-        when(indicatorsDataProviderService.retrieveJsonStat(Matchers.any(ServiceContext.class), Matchers.eq(JSONSTAT_INVALID_TIME_URL))).thenReturn(invalidJson);
 
         // Build a DatasetAvro message referencing INDICATOR31_RESOURCE_ID
         ExternalItemAvro statisticalOperation = Mockito.mock(ExternalItemAvro.class);
@@ -199,12 +252,13 @@ public class IndicatorsDataServicePopulateTest extends IndicatorsDataBaseTest {
         when(datasetAvro.getStatisticalOperation()).thenReturn(statisticalOperation);
         when(datasetAvro.getCode()).thenReturn(INDICATOR31_RESOURCE_ID);
 
-        // Execute update from external source
+        // Execute update from external source: this only marks needsUpdate=true, the actual populate is now
+        // done later by IndicatorsUpdateJob, one facade call per indicator, so there is nothing to fail here
         List<IndicatorVersion> failed = indicatorsDataService.updateIndicatorsDataFromExternalDataSource(getServiceContextAdministrador(), datasetAvro);
 
-        // Verify the indicator was in the failed list
+        // Verify no synchronous populate is attempted anymore
         assertNotNull(failed);
-        assertTrue(failed.size() > 0);
+        assertTrue(failed.isEmpty());
 
         // Verify needsUpdate is now true
         IndicatorVersion versionAfter = indicatorVersionRepository.retrieveIndicatorVersion(INDICATOR31_UUID, INDICATOR31_VERSION);

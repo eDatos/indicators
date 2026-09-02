@@ -210,6 +210,12 @@ Application Indicators {
 	    	planifyExportsDsplJob(String indicatorUuid, String code, boolean mergeTimeGranularities, boolean isOperational) throws MetamacException;
 	    	"Populates a given indicator version data"
 	    	@Indicator populateIndicatorVersionData(String indicatorUuid, String indicatorVersionNumber) throws MetamacException;
+	    	"Finds all indicator versions marked as needing a data update"
+	    	List<@IndicatorVersion> findIndicatorsVersionNeedsUpdate() throws MetamacException;
+	    	"Registers a population failure for an indicator version in its own transaction"
+	    	@IndicatorVersion registerIndicatorPopulationFailure(String indicatorUuid, String indicatorVersionNumber) throws MetamacException;
+	    	"Clears needsUpdate and the failure counters of an archived indicator version found pending in the batch queue"
+	    	clearNeedsUpdateForArchivedVersion(String indicatorUuid, String indicatorVersionNumber) throws MetamacException;
 	    	"Deletes a given indicator data"
 	    	deleteIndicatorVersionData(String indicatorUuid, String indicatorVersionNumber) throws MetamacException;
 	    	"Delete a dataset reposotory"
@@ -376,7 +382,7 @@ Application Indicators {
     		> @IndicatorsService
     		> @IndicatorsDataService
     		> @IndicatorsCoverageService
-	    	
+
 	    	// INDICATORS SYSTEMS
 	    	"Creates an indicators system"
 	    	@IndicatorsSystemDto createIndicatorsSystem(@IndicatorsSystemDto indicatorsSystemDto) throws MetamacException;
@@ -530,8 +536,16 @@ Application Indicators {
 	    	"Update indicators data METAMAC"
 	    	List<@IndicatorVersion> updateIndicatorsDataFromMetamac(org.apache.avro.specific.SpecificRecordBase message) throws MetamacException;   
 	    	"Update indicators data jsonStat"
-	    	List<@IndicatorVersion> updateIndicatorsDataFromExternalDataSource(org.apache.avro.specific.SpecificRecordBase message) throws MetamacException;    
-	    	
+	    	List<@IndicatorVersion> updateIndicatorsDataFromExternalDataSource(org.apache.avro.specific.SpecificRecordBase message) throws MetamacException;
+	    	"Populates a given indicator version data. One facade call = one transaction - used by IndicatorsUpdateJob's per-indicator loop"
+	    	@Indicator populateIndicatorVersionData(String indicatorUuid, String indicatorVersionNumber) throws MetamacException;
+	    	"Finds all indicator versions marked as needing a data update"
+	    	List<@IndicatorVersion> findIndicatorsVersionNeedsUpdate() throws MetamacException;
+	    	"Registers a population failure for an indicator version in its own transaction (the populate's transaction already rolled back)"
+	    	@IndicatorVersion registerIndicatorPopulationFailure(String indicatorUuid, String indicatorVersionNumber) throws MetamacException;
+	    	"Clears needsUpdate and the failure counters of an archived indicator version found pending in the batch queue"
+	    	clearNeedsUpdateForArchivedVersion(String indicatorUuid, String indicatorVersionNumber) throws MetamacException;
+
 	    	// UNITS MULTIPLIERS
 	    	"Retrieves all units multipliers"
 	    	List<@UnitMultiplierDto> retrieveUnitsMultipliers() throws MetamacException;
@@ -669,7 +683,7 @@ Application Indicators {
             	@IndicatorsSystemVersion retrieveIndicatorsSystemVersion(String uuid, String versionNumber);
             	findByCondition(PagingParameter pagingParameter);
             	List<@IndicatorsSystemVersion> retrieveIndicatorsSystemPublishedForIndicator(String indicatorUuid) throws MetamacException;
-            	void updateLastUpdateById(Long id, DateTimeTZ lastUpdate, String lastUpdateBy);
+            	@IndicatorsSystemVersion retrieveById(Long id);
 			}
 		} 
 			    
@@ -885,6 +899,12 @@ Application Indicators {
 			DateTimeTZ lastUpdate nullable;
 			"User who last updated the indicator data or metadata"
 			String lastUpdateBy nullable;
+			"Number of consecutive population failures"
+			Integer consecutivePopulationFailures not nullable;
+			"Date of the first population failure in the current failure streak"
+			DateTimeTZ firstPopulationFailureDate nullable;
+			"Date of the last population failure"
+			DateTimeTZ lastPopulationFailureDate nullable;
 
 			// Relations
 			"Last value cache"
@@ -1415,7 +1435,14 @@ Application Indicators {
     		createPopulateIndicatorDataSuccessBackgroundNotification(String user, String indicatorUuid);
     		"Send error notification for de populate indicator data job"
     		createPopulateIndicatorDataErrorBackgroundNotification(String user, String indicatorUuid, MetamacException metamacException);
-    		
+
+    		"Check if exists any kind of job task in the @param resourceId"
+    		boolean existsTaskForResource(String resourceId) throws MetamacException;
+    		"Claims the batch population lock for an indicator (durable Quartz job, no trigger - used by IndicatorsUpdateJob and by publish/versioning to keep them out of each other's way)"
+    		claimBatchPopulationLock(String indicatorUuid) throws MetamacException;
+    		"Releases the batch population lock claimed for an indicator"
+    		releaseBatchPopulationLock(String indicatorUuid) throws MetamacException;
+
 	    	"Perform the exports dspl task"
 	    	executeExportDSPLTask(String jobKey, String indicatorUuid, String code, boolean mergeTimeGranularities, boolean isOperational) throws MetamacException;
 	    	
@@ -1445,6 +1472,10 @@ Application Indicators {
     		
 			"Check if exists any kind of job task in the @param resourceId"
     		boolean existsTaskForResource(String resourceId) throws MetamacException;
+    		"Claims the batch population lock for an indicator (durable Quartz job, no trigger - used by IndicatorsUpdateJob and by publish/versioning to keep them out of each other's way)"
+    		claimBatchPopulationLock(String indicatorUuid) throws MetamacException;
+    		"Releases the batch population lock claimed for an indicator"
+    		releaseBatchPopulationLock(String indicatorUuid) throws MetamacException;
     		"Plannify a scheduled task to populate indicator's data"
     		planifyPopulationIndicatorData(String indicatorUuid, boolean sendNotifications) throws MetamacException;
 	    	"Exports DSPL"

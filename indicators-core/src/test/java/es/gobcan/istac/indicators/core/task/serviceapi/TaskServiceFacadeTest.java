@@ -28,6 +28,21 @@ public class TaskServiceFacadeTest implements TaskServiceFacadeTestBase {
     }
 
     @Override
+    public void testExistsTaskForResource() throws Exception {
+        // See tests in IndicatorsServiceTest
+    }
+
+    @Override
+    public void testClaimBatchPopulationLock() throws Exception {
+        // Quartz jobs are not tested
+    }
+
+    @Override
+    public void testReleaseBatchPopulationLock() throws Exception {
+        // Quartz jobs are not tested
+    }
+
+    @Override
     public void testMarkAllInProgressTaskToFailed() throws Exception {
         // Quartz jobs are not tested
     }

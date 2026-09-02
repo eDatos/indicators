@@ -71,6 +71,16 @@ public class IndicatorsConfigurationServiceImpl extends ConfigurationServiceImpl
     }
 
     @Override
+    public String retrieveJsonStatConnectTimeout() throws MetamacException {
+        return retrieveProperty(IndicatorsConfigurationConstants.JSONSTAT_CONNECT_TIMEOUT);
+    }
+
+    @Override
+    public String retrieveJsonStatReadTimeout() throws MetamacException {
+        return retrieveProperty(IndicatorsConfigurationConstants.JSONSTAT_READ_TIMEOUT);
+    }
+
+    @Override
     public String retrieveHelpUrl() throws MetamacException {
         return retrieveProperty(IndicatorsConfigurationConstants.HELP_URL);
     }

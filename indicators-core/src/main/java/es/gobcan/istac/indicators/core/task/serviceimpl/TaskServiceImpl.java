@@ -105,6 +105,30 @@ public class TaskServiceImpl extends TaskServiceImplBase implements ApplicationL
         return existsPopulateDataTaskInResource(resourceId);
     }
 
+    // Claims the batch population lock for an indicator: a durable Quartz job with no trigger, same
+    // JobKey convention (job_populatedata_<uuid>) as the manual reload, so the 13 existing
+    // checkNotTasksInProgress call sites in IndicatorsServiceImpl protect against the batch job
+    // for free. Pure Quartz/RAMJobStore manipulation, no Hibernate session involved.
+    public synchronized void claimBatchPopulationLock(ServiceContext ctx, String indicatorUuid) throws MetamacException {
+        JobKey jobKey = createJobKeyForPopulationIndicatorData(createTaskNameForPopulationIndicatorData(indicatorUuid));
+        checkSameJobNotExists(jobKey);
+        JobDetail jobDetail = newJob().ofType(IndicatorsUpdateJob.class).withIdentity(jobKey).storeDurably().build();
+        try {
+            getScheduler().addJob(jobDetail, false);
+        } catch (SchedulerException e) {
+            throw MetamacExceptionBuilder.builder().withCause(e).withExceptionItems(ServiceExceptionType.TASKS_SCHEDULER_ERROR).withMessageParameters(e.getMessage()).build();
+        }
+    }
+
+    public void releaseBatchPopulationLock(ServiceContext ctx, String indicatorUuid) throws MetamacException {
+        JobKey jobKey = createJobKeyForPopulationIndicatorData(createTaskNameForPopulationIndicatorData(indicatorUuid));
+        try {
+            getScheduler().deleteJob(jobKey);
+        } catch (SchedulerException e) {
+            throw MetamacExceptionBuilder.builder().withCause(e).withExceptionItems(ServiceExceptionType.TASKS_SCHEDULER_ERROR).withMessageParameters(e.getMessage()).build();
+        }
+    }
+
     @Override
     public synchronized void planifyPopulationIndicatorData(ServiceContext ctx, String indicatorUuid, boolean sendNotifications) throws MetamacException {
         planifyPopulationIndicatorData(ctx, indicatorUuid, ctx.getUserId(), sendNotifications);
@@ -242,7 +266,8 @@ public class TaskServiceImpl extends TaskServiceImplBase implements ApplicationL
 
             String cronExpr = configurationService.retrieveQuartzExpressionUpdateIndicators();
 
-            CronTrigger trigger = newTrigger().withIdentity("triger_update_indicators", "cron_jobs").withSchedule(CronScheduleBuilder.cronSchedule(cronExpr)).build();
+            CronTrigger trigger = newTrigger().withIdentity("triger_update_indicators", "cron_jobs")
+                    .withSchedule(CronScheduleBuilder.cronSchedule(cronExpr).withMisfireHandlingInstructionDoNothing()).build();
 
             getScheduler().scheduleJob(job, trigger);
 

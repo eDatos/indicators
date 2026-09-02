@@ -1,9 +1,11 @@
 package es.gobcan.istac.indicators.core.serviceimpl;
 
 import java.io.BufferedReader;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.net.URL;
+import java.net.URLConnection;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -78,7 +80,18 @@ public class IndicatorsDataProviderServiceImpl implements IndicatorsDataProvider
 
     @Override
     public String retrieveJsonStat(ServiceContext ctx, String uuid) throws MetamacException {
-        try (InputStream inputStream = new URL(uuid).openStream(); BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(inputStream, StandardCharsets.UTF_8));) {
+        try {
+            URLConnection connection = new URL(uuid).openConnection();
+            connection.setConnectTimeout(Integer.parseInt(configurationService.retrieveJsonStatConnectTimeout()));
+            connection.setReadTimeout(Integer.parseInt(configurationService.retrieveJsonStatReadTimeout()));
+            return readJsonStat(uuid, connection);
+        } catch (Exception e) {
+            throw new MetamacException(e, ServiceExceptionType.JSON_STAT_RETRIEVE_ERROR, uuid);
+        }
+    }
+
+    private String readJsonStat(String uuid, URLConnection connection) throws IOException {
+        try (InputStream inputStream = connection.getInputStream(); BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(inputStream, StandardCharsets.UTF_8));) {
             LOG.info("Retriving JSON-stat from URL: {}", uuid);
 
             StringBuilder stringBuilder = new StringBuilder();
@@ -90,8 +103,6 @@ public class IndicatorsDataProviderServiceImpl implements IndicatorsDataProvider
             LOG.info("Retrieved JSON-stat from URL: {}", uuid);
 
             return stringBuilder.toString();
-        } catch (Exception e) {
-            throw new MetamacException(e, ServiceExceptionType.JSON_STAT_RETRIEVE_ERROR, uuid);
         }
     }
 

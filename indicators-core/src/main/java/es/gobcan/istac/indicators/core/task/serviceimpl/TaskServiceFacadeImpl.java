@@ -37,6 +37,21 @@ public class TaskServiceFacadeImpl extends TaskServiceFacadeImplBase {
         taskService.createPopulateIndicatorDataErrorBackgroundNotification(ctx, user, indicatorUuid, metamacException);
     }
 
+    @Override
+    public boolean existsTaskForResource(ServiceContext ctx, String resourceId) throws MetamacException {
+        return taskService.existsTaskForResource(ctx, resourceId);
+    }
+
+    @Override
+    public void claimBatchPopulationLock(ServiceContext ctx, String indicatorUuid) throws MetamacException {
+        taskService.claimBatchPopulationLock(ctx, indicatorUuid);
+    }
+
+    @Override
+    public void releaseBatchPopulationLock(ServiceContext ctx, String indicatorUuid) throws MetamacException {
+        taskService.releaseBatchPopulationLock(ctx, indicatorUuid);
+    }
+
     public void executeExportDSPLTask(ServiceContext ctx, String jobKey, String indicatorUuid, String code, boolean mergeTimeGranularities, boolean isOperational) throws MetamacException {
         taskService.processExportDSPLTask(ctx, jobKey, indicatorUuid, code, mergeTimeGranularities, isOperational);
     }

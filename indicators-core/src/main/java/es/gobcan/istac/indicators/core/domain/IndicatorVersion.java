@@ -14,6 +14,7 @@ public class IndicatorVersion extends IndicatorVersionBase implements HasVersion
     private static final long serialVersionUID = 1L;
 
     public IndicatorVersion() {
+        setConsecutivePopulationFailures(0);
     }
 
     @Override

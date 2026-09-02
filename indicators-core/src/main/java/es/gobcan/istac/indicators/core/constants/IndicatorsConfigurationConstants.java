@@ -30,6 +30,10 @@ public class IndicatorsConfigurationConstants extends ConfigurationConstants {
 
     public static final String QUARTZ_EXPRESSION_UPDATE_INDICATORS           = "indicators.update.quartz.expression";
 
+    // JSON-stat download timeouts (ms), used when polling for indicator data updates
+    public static final String JSONSTAT_CONNECT_TIMEOUT                      = "indicators.jsonstat.connect.timeout";
+    public static final String JSONSTAT_READ_TIMEOUT                         = "indicators.jsonstat.read.timeout";
+
     // DSPL
     public static final String DSPL_PROVIDER_NAME                            = "indicators.dspl.provider.name";
     public static final String DSPL_PROVIDER_DESCRIPTION                     = "indicators.dspl.provider.description";

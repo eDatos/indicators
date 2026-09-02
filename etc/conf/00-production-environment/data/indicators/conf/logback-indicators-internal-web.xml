@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!DOCTYPE configuration>
 <configuration>
+    <turboFilter class="org.siemac.edatos.core.common.util.ExpiringDuplicateMessageFilter">
+        <allowedRepetitions>5</allowedRepetitions>
+        <cacheSize>500</cacheSize>
+        <expireAfterWriteSeconds>900</expireAfterWriteSeconds>
+    </turboFilter>
     <property name="LOGS_HOME" value="${environment.indicators.data}/logs" />
     <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
         <encoder>

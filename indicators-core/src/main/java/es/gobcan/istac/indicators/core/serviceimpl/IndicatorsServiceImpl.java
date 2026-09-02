@@ -584,57 +584,65 @@ public class IndicatorsServiceImpl extends IndicatorsServiceImplBase {
         // Check there are no tasks in progress for this indicator
         checkNotTasksInProgress(ctx, indicatorInProduction.getIndicator().getUuid());
 
-        // Populate data
+        // Claim the batch population lock so IndicatorsUpdateJob keeps out of this indicator while we
+        // populate it here. Released in the finally, from THIS method (not the facade), so the DTO
+        // returned to the caller is never mapped while the claim is still held.
+        getTaskService().claimBatchPopulationLock(ctx, indicatorInProduction.getIndicator().getUuid());
         try {
-            getIndicatorsDataService().populateIndicatorVersionData(ctx, uuid, indicatorInProduction.getVersionNumber());
-        } catch (MetamacException e) {
-            LOG.warn("Error populating indicator with UUID: " + uuid, e);
-            indicatorInProduction.setProcStatus(IndicatorProcStatusEnum.PUBLICATION_FAILED);
-            indicatorInProduction.setPublicationFailedDate(new DateTime());
-            indicatorInProduction.setPublicationUser(ctx.getUserId());
-
-            indicatorInProduction.getIndicator().setProductionProcStatus(indicatorInProduction.getProcStatus()); // Para permitir ordenamientos y busquedas
-
-            indicatorInProduction = getIndicatorVersionRepository().save(indicatorInProduction);
-            return new PublishIndicatorResult(indicatorInProduction, TranslateExceptionUtils.translateMetamacException(ctx, e));
-        }
-
-        // Update indicator version metadata
-        indicatorInProduction.setProcStatus(IndicatorProcStatusEnum.PUBLISHED);
-        indicatorInProduction.setPublicationDate(new DateTime());
-        indicatorInProduction.setLastUpdate(new DateTime());
-        indicatorInProduction.setLastUpdateBy(ctx.getUserId());
-        indicatorInProduction.setPublicationUser(ctx.getUserId());
-        indicatorInProduction.setPublicationFailedDate(null);
-        indicatorInProduction.setPublicationFailedUser(null);
-        indicatorInProduction = getIndicatorVersionRepository().save(indicatorInProduction);
-        Indicator indicator = indicatorInProduction.getIndicator();
-
-        // Remove possible last version in diffusion
-        if (indicatorPreviouslyPublished != null) {
+            // Populate data
             try {
-                getIndicatorsDataService().deleteIndicatorVersionData(ctx, uuid, indicatorPreviouslyPublished.getVersionNumber());
+                getIndicatorsDataService().populateIndicatorVersionData(ctx, uuid, indicatorInProduction.getVersionNumber());
             } catch (MetamacException e) {
-                LOG.warn("Dataset datasetId:" + indicatorPreviouslyPublished.getDataRepositoryId() + " for indicator version with uuid:" + uuid + " and version:"
-                        + indicator.getDiffusionVersionNumber() + " could not be deleted", e);
+                LOG.warn("Error populating indicator with UUID: " + uuid, e);
+                indicatorInProduction.setProcStatus(IndicatorProcStatusEnum.PUBLICATION_FAILED);
+                indicatorInProduction.setPublicationFailedDate(new DateTime());
+                indicatorInProduction.setPublicationUser(ctx.getUserId());
+
+                indicatorInProduction.getIndicator().setProductionProcStatus(indicatorInProduction.getProcStatus()); // Para permitir ordenamientos y busquedas
+
+                indicatorInProduction = getIndicatorVersionRepository().save(indicatorInProduction);
+                return new PublishIndicatorResult(indicatorInProduction, TranslateExceptionUtils.translateMetamacException(ctx, e));
             }
-            indicator.getVersions().remove(indicatorPreviouslyPublished);
+
+            // Update indicator version metadata
+            indicatorInProduction.setProcStatus(IndicatorProcStatusEnum.PUBLISHED);
+            indicatorInProduction.setPublicationDate(new DateTime());
+            indicatorInProduction.setLastUpdate(new DateTime());
+            indicatorInProduction.setLastUpdateBy(ctx.getUserId());
+            indicatorInProduction.setPublicationUser(ctx.getUserId());
+            indicatorInProduction.setPublicationFailedDate(null);
+            indicatorInProduction.setPublicationFailedUser(null);
+            indicatorInProduction = getIndicatorVersionRepository().save(indicatorInProduction);
+            Indicator indicator = indicatorInProduction.getIndicator();
+
+            // Remove possible last version in diffusion
+            if (indicatorPreviouslyPublished != null) {
+                try {
+                    getIndicatorsDataService().deleteIndicatorVersionData(ctx, uuid, indicatorPreviouslyPublished.getVersionNumber());
+                } catch (MetamacException e) {
+                    LOG.warn("Dataset datasetId:" + indicatorPreviouslyPublished.getDataRepositoryId() + " for indicator version with uuid:" + uuid + " and version:"
+                            + indicator.getDiffusionVersionNumber() + " could not be deleted", e);
+                }
+                indicator.getVersions().remove(indicatorPreviouslyPublished);
+                getIndicatorRepository().save(indicator);
+                getIndicatorVersionRepository().delete(indicatorPreviouslyPublished);
+
+            }
+
+            // Update indicator metadata
+            indicator.setIsPublished(Boolean.TRUE);
+            indicator.setDiffusionIdIndicatorVersion(indicatorInProduction.getId());
+            indicator.setDiffusionVersionNumber(indicatorInProduction.getVersionNumber());
+            indicator.setDiffusionProcStatus(indicatorInProduction.getProcStatus());
+            indicator.setProductionIdIndicatorVersion(null);
+            indicator.setProductionVersionNumber(null);
+            indicator.setProductionProcStatus(null);
             getIndicatorRepository().save(indicator);
-            getIndicatorVersionRepository().delete(indicatorPreviouslyPublished);
 
+            return new PublishIndicatorResult(indicatorInProduction);
+        } finally {
+            getTaskService().releaseBatchPopulationLock(ctx, indicatorInProduction.getIndicator().getUuid());
         }
-
-        // Update indicator metadata
-        indicator.setIsPublished(Boolean.TRUE);
-        indicator.setDiffusionIdIndicatorVersion(indicatorInProduction.getId());
-        indicator.setDiffusionVersionNumber(indicatorInProduction.getVersionNumber());
-        indicator.setDiffusionProcStatus(indicatorInProduction.getProcStatus());
-        indicator.setProductionIdIndicatorVersion(null);
-        indicator.setProductionVersionNumber(null);
-        indicator.setProductionProcStatus(null);
-        getIndicatorRepository().save(indicator);
-
-        return new PublishIndicatorResult(indicatorInProduction);
     }
 
     @Override
@@ -668,6 +676,7 @@ public class IndicatorsServiceImpl extends IndicatorsServiceImplBase {
         indicatorInDiffusion.setArchiveUser(ctx.getUserId());
         indicatorInDiffusion.setLastUpdate(new DateTime());
         indicatorInDiffusion.setLastUpdateBy(ctx.getUserId());
+        indicatorInDiffusion.setNeedsUpdate(Boolean.FALSE);
         indicatorInDiffusion = getIndicatorVersionRepository().save(indicatorInDiffusion);
 
         try {
@@ -695,48 +704,57 @@ public class IndicatorsServiceImpl extends IndicatorsServiceImplBase {
         // Check there are no tasks in progress for this indicator
         checkNotTasksInProgress(ctx, indicator.getUuid());
 
-        // Initialize new version, copying values of version in diffusion
-        IndicatorVersion indicatorVersionDiffusion = retrieveIndicatorProcStatusInDiffusion(ctx, uuid, true);
-        IndicatorVersion indicatorNewVersion = DoCopyUtils.copy(indicatorVersionDiffusion);
-        indicatorNewVersion.setProcStatus(IndicatorProcStatusEnum.DRAFT);
-
-        indicatorNewVersion.setVersionNumber(IndicatorsVersionUtils.createNextVersion(indicatorVersionDiffusion, versionType));
-
-        indicatorNewVersion.setIsLastVersion(Boolean.TRUE);
-        indicatorNewVersion.setNeedsUpdate(Boolean.TRUE);
-
-        indicatorNewVersion.setStreamMessageStatus(StreamMessageStatusEnum.PENDING);
-
-        indicatorNewVersion.setIsMainIndicator(indicatorVersionDiffusion.getIsMainIndicator());
-
-        // Update diffusion version
-        indicatorVersionDiffusion.setIsLastVersion(Boolean.FALSE);
-        getIndicatorVersionRepository().save(indicatorVersionDiffusion);
-
-        // Create draft version
-        indicatorNewVersion.setIndicator(indicator);
-        indicatorNewVersion = getIndicatorVersionRepository().save(indicatorNewVersion);
-
-        // Update indicator with draft version
-        indicator.setProductionIdIndicatorVersion(indicatorNewVersion.getId());
-        indicator.setProductionVersionNumber(indicatorNewVersion.getVersionNumber());
-        indicator.setProductionProcStatus(indicatorNewVersion.getProcStatus());
-
-        indicator.getVersions().add(indicatorNewVersion);
-        getIndicatorRepository().save(indicator);
-
-        // Populate indicator data
-        String indicatorsUuid = indicatorNewVersion.getIndicator().getUuid();
-        String indicatorVersionNumber = indicatorNewVersion.getVersionNumber();
-
+        // Claim the batch population lock so IndicatorsUpdateJob keeps out of this indicator while we
+        // populate it here. Released in the finally, from THIS method (not the facade), so the returned
+        // indicator is never mapped while the claim is still held.
+        getTaskService().claimBatchPopulationLock(ctx, indicator.getUuid());
         try {
-            getIndicatorsDataService().populateIndicatorVersionData(ctx, indicatorsUuid, indicatorVersionNumber);
-        } catch (MetamacException e) {
-            createDatasetRepositoryAndUpdateViewReference(ctx, indicatorNewVersion, indicatorsUuid, indicatorVersionNumber);
-        }
-        indicatorNewVersion = retrieveIndicator(ctx, indicatorsUuid, indicatorVersionNumber);
+            // Initialize new version, copying values of version in diffusion
+            IndicatorVersion indicatorVersionDiffusion = retrieveIndicatorProcStatusInDiffusion(ctx, uuid, true);
+            IndicatorVersion indicatorNewVersion = DoCopyUtils.copy(indicatorVersionDiffusion);
+            indicatorNewVersion.setProcStatus(IndicatorProcStatusEnum.DRAFT);
 
-        return indicatorNewVersion;
+            indicatorNewVersion.setVersionNumber(IndicatorsVersionUtils.createNextVersion(indicatorVersionDiffusion, versionType));
+
+            indicatorNewVersion.setIsLastVersion(Boolean.TRUE);
+            indicatorNewVersion.setNeedsUpdate(Boolean.TRUE);
+
+            indicatorNewVersion.setStreamMessageStatus(StreamMessageStatusEnum.PENDING);
+
+            indicatorNewVersion.setIsMainIndicator(indicatorVersionDiffusion.getIsMainIndicator());
+
+            // Update diffusion version
+            indicatorVersionDiffusion.setIsLastVersion(Boolean.FALSE);
+            getIndicatorVersionRepository().save(indicatorVersionDiffusion);
+
+            // Create draft version
+            indicatorNewVersion.setIndicator(indicator);
+            indicatorNewVersion = getIndicatorVersionRepository().save(indicatorNewVersion);
+
+            // Update indicator with draft version
+            indicator.setProductionIdIndicatorVersion(indicatorNewVersion.getId());
+            indicator.setProductionVersionNumber(indicatorNewVersion.getVersionNumber());
+            indicator.setProductionProcStatus(indicatorNewVersion.getProcStatus());
+
+            indicator.getVersions().add(indicatorNewVersion);
+            getIndicatorRepository().save(indicator);
+
+            // Populate indicator data
+            String indicatorsUuid = indicatorNewVersion.getIndicator().getUuid();
+            String indicatorVersionNumber = indicatorNewVersion.getVersionNumber();
+
+            try {
+                getIndicatorsDataService().populateIndicatorVersionData(ctx, indicatorsUuid, indicatorVersionNumber);
+            } catch (MetamacException e) {
+                LOG.warn("Error populating indicator with UUID: " + indicatorsUuid + " version: " + indicatorVersionNumber, e);
+                createDatasetRepositoryAndUpdateViewReference(ctx, indicatorNewVersion, indicatorsUuid, indicatorVersionNumber);
+            }
+            indicatorNewVersion = retrieveIndicator(ctx, indicatorsUuid, indicatorVersionNumber);
+
+            return indicatorNewVersion;
+        } finally {
+            getTaskService().releaseBatchPopulationLock(ctx, indicator.getUuid());
+        }
     }
 
     @Override

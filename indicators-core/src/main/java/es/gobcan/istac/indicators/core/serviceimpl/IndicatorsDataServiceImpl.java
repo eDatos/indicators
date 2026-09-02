@@ -46,7 +46,13 @@ import org.siemac.metamac.statistical_operations.rest.internal.v1_0.service.Stat
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.TransactionStatus;
+import org.springframework.transaction.support.TransactionCallback;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import es.gobcan.istac.edatos.dataset.repository.domain.AttributeAttachmentLevelEnum;
 import es.gobcan.istac.edatos.dataset.repository.dto.AttributeDto;
@@ -91,6 +97,7 @@ import es.gobcan.istac.indicators.core.domain.jsonstat.JsonStatData;
 import es.gobcan.istac.indicators.core.dto.DataSourceDto;
 import es.gobcan.istac.indicators.core.enume.domain.IndicatorDataAttributeTypeEnum;
 import es.gobcan.istac.indicators.core.enume.domain.IndicatorDataDimensionTypeEnum;
+import es.gobcan.istac.indicators.core.enume.domain.IndicatorProcStatusEnum;
 import es.gobcan.istac.indicators.core.enume.domain.MeasureDimensionTypeEnum;
 import es.gobcan.istac.indicators.core.enume.domain.QueryEnvironmentEnum;
 import es.gobcan.istac.indicators.core.enume.domain.RateDerivationMethodTypeEnum;
@@ -152,7 +159,13 @@ public class IndicatorsDataServiceImpl extends IndicatorsDataServiceImplBase {
     @Autowired
     private KafkaMapper                                   kafkaMapper;
 
+    @Autowired
+    @Qualifier("txManager")
+    private PlatformTransactionManager                    platformTransactionManager;
+
     private static final Logger                           LOG                = LoggerFactory.getLogger(IndicatorsDataServiceImpl.class);
+
+    private static final int                              MAX_LAST_UPDATE_PROPAGATION_ATTEMPTS = 3;
 
     public static final String                            GEO_DIMENSION      = IndicatorDataDimensionTypeEnum.GEOGRAPHICAL.name();
     public static final String                            TIME_DIMENSION     = IndicatorDataDimensionTypeEnum.TIME.name();
@@ -301,97 +314,153 @@ public class IndicatorsDataServiceImpl extends IndicatorsDataServiceImplBase {
                 markIndicatorVersionNeedsUpdate(indicatorUuid, indicatorVersionNumber);
                 throw e;
             }
+
+            propagateLastUpdateToSystems(ctx, collectSystemVersionIds(indicatorVersion));
+
             return indicator;
         } else {
             throw new MetamacException(ServiceExceptionType.INDICATOR_VERSION_NOT_FOUND, indicatorUuid, indicatorVersionNumber);
         }
     }
 
+    // Called by IndicatorsUpdateJob right after catching a populate failure. Needs its own transaction:
+    // the populate's transaction already rolled back, so the increment would be lost if it lived there.
+    @Override
+    public IndicatorVersion registerIndicatorPopulationFailure(ServiceContext ctx, String indicatorUuid, String indicatorVersionNumber) throws MetamacException {
+        IndicatorVersion indicatorVersion = getIndicatorVersionRepository().retrieveIndicatorVersion(indicatorUuid, indicatorVersionNumber);
+        registerPopulationFailure(indicatorVersion);
+        return indicatorVersion;
+    }
+
+    // Safe to call without its own transaction when the caller is already inside one that isn't going
+    // to roll back because of this failure (e.g. the detection loop, which catches per-indicator).
+    private void registerPopulationFailure(IndicatorVersion indicatorVersion) {
+        DateTime now = new DateTime();
+        int failures = indicatorVersion.getConsecutivePopulationFailures() + 1;
+        indicatorVersion.setConsecutivePopulationFailures(failures);
+        if (failures == 1) {
+            indicatorVersion.setFirstPopulationFailureDate(now);
+        }
+        indicatorVersion.setLastPopulationFailureDate(now);
+        getIndicatorVersionRepository().save(indicatorVersion);
+    }
+
+    // Called by IndicatorsUpdateJob when it finds an archived version still marked needsUpdate=true
+    // in its pending queue (should be rare after the detection-side archived filter, but is possible
+    // for rows already in that state before this filter existed).
+    @Override
+    public void clearNeedsUpdateForArchivedVersion(ServiceContext ctx, String indicatorUuid, String indicatorVersionNumber) throws MetamacException {
+        IndicatorVersion indicatorVersion = getIndicatorVersionRepository().retrieveIndicatorVersion(indicatorUuid, indicatorVersionNumber);
+        if (indicatorVersion != null) {
+            indicatorVersion.setNeedsUpdate(Boolean.FALSE);
+            indicatorVersion.setConsecutivePopulationFailures(0);
+            indicatorVersion.setFirstPopulationFailureDate(null);
+            indicatorVersion.setLastPopulationFailureDate(null);
+            getIndicatorVersionRepository().save(indicatorVersion);
+        }
+    }
+
+    @Override
+    public List<IndicatorVersion> findIndicatorsVersionNeedsUpdate(ServiceContext ctx) throws MetamacException {
+        return getIndicatorVersionRepository().findIndicatorsVersionNeedsUpdate();
+    }
+
+    private Set<Long> collectSystemVersionIds(IndicatorVersion indicatorVersion) {
+        Set<Long> systemVersionIds = new HashSet<Long>();
+        for (IndicatorInstance instance : indicatorVersion.getIndicator().getIndicatorsInstances()) {
+            IndicatorsSystemVersion systemVersion = instance.getElementLevel().getIndicatorsSystemVersion();
+            if (systemVersion != null) {
+                systemVersionIds.add(systemVersion.getId());
+            }
+        }
+        return systemVersionIds;
+    }
+
+    private void propagateLastUpdateToSystems(ServiceContext ctx, Set<Long> systemVersionIds) {
+        for (Long systemVersionId : systemVersionIds) {
+            propagateLastUpdateToSystem(ctx, systemVersionId);
+        }
+    }
+
+    // Optimistic locking fails at COMMIT time, not at save(), so the catch wraps execute(), not the callback body.
+    // REQUIRES_NEW gives each attempt a fresh EntityManager, so a retry sees the freshly-committed VERSION.
+    // Replaces the old native SQL UPDATE (updateLastUpdateById), which bypassed optimistic locking entirely.
+    private void propagateLastUpdateToSystem(ServiceContext ctx, Long systemVersionId) {
+        for (int attempt = 1; attempt <= MAX_LAST_UPDATE_PROPAGATION_ATTEMPTS; attempt++) {
+            try {
+                getTransactionTemplate().execute(new MetamacExceptionTransactionCallback<Object>() {
+
+                    @Override
+                    protected Object doInMetamacTransaction(TransactionStatus status) throws MetamacException {
+                        IndicatorsSystemVersion systemVersion = getIndicatorsSystemVersionRepository().retrieveById(systemVersionId);
+                        if (systemVersion != null) {
+                            systemVersion.setLastUpdate(new DateTime());
+                            systemVersion.setLastUpdateBy(ctx.getUserId());
+                            getIndicatorsSystemVersionRepository().save(systemVersion);
+                        }
+                        return null;
+                    }
+                });
+                return;
+            } catch (RuntimeException e) {
+                if (attempt == MAX_LAST_UPDATE_PROPAGATION_ATTEMPTS) {
+                    LOG.warn("Could not propagate lastUpdate to system version {} after {} attempts", new Object[]{systemVersionId, MAX_LAST_UPDATE_PROPAGATION_ATTEMPTS, e});
+                }
+            }
+        }
+    }
+
+    private TransactionTemplate getTransactionTemplate() {
+        TransactionTemplate transactionTemplate = new TransactionTemplate(platformTransactionManager);
+        transactionTemplate.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        return transactionTemplate;
+    }
+
+    abstract class MetamacExceptionTransactionCallback<T> implements TransactionCallback<T> {
+
+        @Override
+        public final T doInTransaction(TransactionStatus status) {
+            try {
+                return doInMetamacTransaction(status);
+            } catch (MetamacException e) {
+                throw new RuntimeException("Error in transactional method", e);
+            }
+        }
+
+        protected abstract T doInMetamacTransaction(TransactionStatus status) throws MetamacException;
+    }
+
+    // Only detects and marks needsUpdate=true. The actual populate loop lives in IndicatorsUpdateJob,
+    // one facade call per indicator so each indicator gets its own transaction (txAdvice only wraps facade calls).
     @Override
     public List<IndicatorVersion> updateIndicatorsDataFromJsonStat(ServiceContext ctx) throws MetamacException {
         LOG.info("Starting Indicators data update process (JSON-stat DATA)");
-
-        List<IndicatorVersion> indicatorsVersionsFailed = markIndicatorsVersionWhichNeedsUpdateDueToJsonStatUpdate(ctx);
-
-        indicatorsVersionsFailed.addAll(updateIndicatorsData(ctx));
-
-        return indicatorsVersionsFailed;
+        return markIndicatorsVersionWhichNeedsUpdateDueToJsonStatUpdate(ctx);
     }
 
+    // Only marks needsUpdate=true; the batch job populates. Kept returning List<IndicatorVersion> for API compatibility
+    // (the Kafka consumer discards it), but there is nothing to populate here anymore.
     @Override
     public List<IndicatorVersion> updateIndicatorsDataFromMetamac(ServiceContext ctx, SpecificRecordBase message) throws MetamacException {
-        String urn;
-        if (message instanceof QueryVersionAvro) {
-            QueryVersionAvro queryVersionAvro = (QueryVersionAvro) message;
-            urn = queryVersionAvro.getLifecycleStatisticalResource().getVersionableStatisticalResource().getNameableStatisticalResource().getIdentifiableStatisticalResource().getUrn();
-        } else if (message instanceof DatasetVersionAvro) {
-            DatasetVersionAvro datasetVersionAvro = (DatasetVersionAvro) message;
-            urn = datasetVersionAvro.getSiemacMetadataStatisticalResource().getLifecycleStatisticalResource().getVersionableStatisticalResource().getNameableStatisticalResource()
-                    .getIdentifiableStatisticalResource().getUrn();
-            urn = CommonMetamacUtils.getUrnWithoutVersion(urn);
-        } else {
+        String urn = extractUrnFromMetamacMessage(message);
+        if (urn == null) {
             return Collections.emptyList();
         }
-
-        // Get indicators associated with current URN before updating
-        List<String> dataDefinitionsUuids = new ArrayList<>(1);
-        dataDefinitionsUuids.add(urn);
-        List<IndicatorVersion> currentUrnIndicators = getIndicatorVersionRepository().findIndicatorsVersionLinkedToAnyDataUuids(dataDefinitionsUuids);
-
         markIndicatorsVersionWhichNeedsUpdateDueToMetamacUpdate(ctx, urn);
-        List<IndicatorVersion> allFailedIndicators = updateIndicatorsData(ctx);
-
-        List<IndicatorVersion> currentUrnFailedIndicators = findIndicatorsLinkToSourceUrn(currentUrnIndicators, allFailedIndicators);
-
-        // Send notification only for indicators from current URN that failed
-        createUpdateIndicatorsDataErrorFromKafkaMessageNotification(currentUrnFailedIndicators, urn);
-
-        return allFailedIndicators;
+        return Collections.emptyList();
     }
 
-    /**
-     * Finds the intersection between two lists of IndicatorVersion.
-     * Returns indicators that appear in both lists (matched by UUID).
-     */
-    private List<IndicatorVersion> findIndicatorsLinkToSourceUrn(List<IndicatorVersion> indicatorsToFilter, List<IndicatorVersion> referenceIndicators) {
-        List<IndicatorVersion> intersection = new ArrayList<>();
-
-        // Create Set of UUIDs from referenceIndicators for efficient O(1) lookup
-        Set<String> list2Uuids = new HashSet<>();
-        for (IndicatorVersion iv : referenceIndicators) {
-            list2Uuids.add(iv.getUuid());
+    private String extractUrnFromMetamacMessage(SpecificRecordBase message) {
+        if (message instanceof QueryVersionAvro) {
+            QueryVersionAvro queryVersionAvro = (QueryVersionAvro) message;
+            return queryVersionAvro.getLifecycleStatisticalResource().getVersionableStatisticalResource().getNameableStatisticalResource().getIdentifiableStatisticalResource().getUrn();
+        } else if (message instanceof DatasetVersionAvro) {
+            DatasetVersionAvro datasetVersionAvro = (DatasetVersionAvro) message;
+            String urn = datasetVersionAvro.getSiemacMetadataStatisticalResource().getLifecycleStatisticalResource().getVersionableStatisticalResource().getNameableStatisticalResource()
+                    .getIdentifiableStatisticalResource().getUrn();
+            return CommonMetamacUtils.getUrnWithoutVersion(urn);
         }
-
-        // Find indicators from indicatorsToFilter that are also in referenceIndicators
-        for (IndicatorVersion iv : indicatorsToFilter) {
-            if (list2Uuids.contains(iv.getUuid())) {
-                intersection.add(iv);
-            }
-        }
-
-        return intersection;
-    }
-
-    private List<IndicatorVersion> updateIndicatorsData(ServiceContext ctx) throws MetamacException {
-        List<IndicatorVersion> failedPopulationIndicators = new ArrayList<IndicatorVersion>();
-        List<IndicatorVersion> pendingIndicators = getIndicatorVersionRepository().findIndicatorsVersionNeedsUpdate();
-
-        LOG.info("Total indicatorsVersions that needs to be updated: " + pendingIndicators.size());
-        for (IndicatorVersion indicatorVersion : pendingIndicators) {
-            Indicator indicator = indicatorVersion.getIndicator();
-
-            try {
-                LOG.info("Updating indicatorVersion with code " + indicatorVersion.getIndicator().getCode() + " and version " + indicatorVersion.getVersionNumber());
-                populateIndicatorVersionData(ctx, indicator.getUuid(), indicatorVersion.getVersionNumber());
-            } catch (MetamacException e) {
-                LOG.error("Error populating indicatorVersion. Indicator: " + indicatorVersion.getIndicator().getCode() + " . Version: " + indicatorVersion.getVersionNumber());
-                LOG.debug("Error detail: " + "Error populating indicatorVersion. Indicator: " + indicatorVersion.getIndicator().getCode() + " . Version: " + indicatorVersion.getVersionNumber(), e);
-                failedPopulationIndicators.add(indicatorVersion);
-            }
-        }
-        LOG.info("Finished Indicators data update process");
-
-        return failedPopulationIndicators;
+        return null;
     }
 
     private List<String> findAllIndicatorInstancesPublishedWithIndicator(String indicatorUuid) {
@@ -1672,6 +1741,9 @@ public class IndicatorsDataServiceImpl extends IndicatorsDataServiceImplBase {
 
     private List<IndicatorVersion> markIndicatorsVersionWhichNeedsUpdateDueToJsonStatUpdate(ServiceContext ctx) throws MetamacException {
 
+        long startTime = System.currentTimeMillis();
+        int downloadCount = 0;
+
         List<String> dataDefinitionsUuids = new ArrayList<>();
         List<IndicatorVersion> indicatorsVersions = getJsonStatIndicatorsVersions();
         List<IndicatorVersion> indicatorsVersionsFailed = new ArrayList<>();
@@ -1680,17 +1752,24 @@ public class IndicatorsDataServiceImpl extends IndicatorsDataServiceImplBase {
         for (IndicatorVersion indicatorVersion : indicatorsVersions) {
             for (DataSource dataSource : indicatorVersion.getDataSources()) {
                 if (QueryEnvironmentEnum.JSON_STAT.equals(dataSource.getQueryEnvironment())) {
+                    downloadCount++;
                     try {
-                        JsonStatData jsonStatData = retrieveJsonStatData(ctx, dataSource.getQueryUuid());
-                        DateTime jsonStatDataUpdated = formatter.parseDateTime(jsonStatData.getUpdated());
-                        LOG.debug("JSON-Stat Update: {}, JSON-Stat Update parsed: {}, Indicator Update: {}",
-                                Arrays.asList(jsonStatData.getUpdated(), jsonStatDataUpdated, indicatorVersion.getLastUpdated()).toArray());
-                        if (indicatorVersion.getLastUpdated().isBefore(jsonStatDataUpdated) && !dataDefinitionsUuids.contains(dataSource.getQueryUuid())) {
+                        DateTime jsonStatDataUpdated = retrieveJsonStatUpdatedDate(ctx, dataSource.getQueryUuid());
+                        LOG.debug("JSON-Stat Update: {}, Indicator lastPopulateDate: {}", jsonStatDataUpdated, indicatorVersion.getLastPopulateDate());
+                        if ((indicatorVersion.getLastPopulateDate() == null || indicatorVersion.getLastPopulateDate().isBefore(jsonStatDataUpdated))
+                                && !dataDefinitionsUuids.contains(dataSource.getQueryUuid())) {
                             dataDefinitionsUuids.add(dataSource.getQueryUuid());
                             LOG.debug("Indicator {} will be marked for data update", indicatorVersion.getCode());
                         }
                     } catch (MetamacException e) {
-                        LOG.error("An unexpected error has occurred retrieving the JSON-stat file of the indicator {} :", indicatorVersion.getCode(), e);
+                        boolean firstOfEpisode = indicatorVersion.getConsecutivePopulationFailures() == 0;
+                        registerPopulationFailure(indicatorVersion);
+                        if (firstOfEpisode) {
+                            LOG.error("Error retrieving the JSON-stat file of the indicator {}", indicatorVersion.getCode(), e);
+                        } else {
+                            LOG.error("Error retrieving the JSON-stat file of the indicator {}: consecutive failure #{} since {}",
+                                    new Object[]{indicatorVersion.getCode(), indicatorVersion.getConsecutivePopulationFailures(), indicatorVersion.getFirstPopulationFailureDate()});
+                        }
                         indicatorsVersionsFailed.add(indicatorVersion);
                     }
                 }
@@ -1698,13 +1777,32 @@ public class IndicatorsDataServiceImpl extends IndicatorsDataServiceImplBase {
         }
         markIndicatorsVersionWhichNeedsUpdate(ctx, dataDefinitionsUuids);
 
+        LOG.info("Finished JSON-stat update detection: {} downloads in {} ms", downloadCount, System.currentTimeMillis() - startTime);
+
         return indicatorsVersionsFailed;
+    }
+
+    // Deliberately does NOT call retrieveJsonStatData: that method also maps geographical codes via
+    // SRM, which is unnecessary here (only `updated` is read) and can throw
+    // GEOGRAPHICAL_VARIABLE_ELEMENT_NOT_FOUND_WITH_CODE, a false detection failure unrelated to
+    // whether the file actually changed.
+    private DateTime retrieveJsonStatUpdatedDate(ServiceContext ctx, String uuid) throws MetamacException {
+        try {
+            String json = getIndicatorsDataProviderService().retrieveJsonStat(ctx, uuid);
+            JsonStatData jsonStatData = jsonToJsonStatData(json);
+            return DateTimeFormat.forPattern("yyyy-MM-dd").parseDateTime(jsonStatData.getUpdated());
+        } catch (MetamacException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new MetamacException(e, ServiceExceptionType.JSON_STAT_RETRIEVE_ERROR, uuid);
+        }
     }
 
     private List<IndicatorVersion> getJsonStatIndicatorsVersions() {
 
         List<ConditionalCriteria> conditions = new ArrayList<ConditionalCriteria>();
         conditions.add(ConditionalCriteria.equal(IndicatorVersionProperties.dataSources().queryEnvironment(), QueryEnvironmentEnum.JSON_STAT));
+        conditions.add(ConditionalCriteria.not(ConditionalCriteria.equal(IndicatorVersionProperties.procStatus(), IndicatorProcStatusEnum.ARCHIVED)));
 
         return getIndicatorVersionRepository().findByCondition(conditions, PagingParameter.noLimits()).getValues();
     }
@@ -1724,36 +1822,34 @@ public class IndicatorsDataServiceImpl extends IndicatorsDataServiceImplBase {
         markIndicatorsNeedsUpdate(pendingIndicators);
     }
 
-    // No more inconsistent data, no more needs update, update last populate date
+    // No more inconsistent data, no more needs update, update last populate date.
+    // Also resets the population failure streak: success clears it, whatever it was.
     private void markIndicatorVersionAsDataUpdated(ServiceContext ctx, IndicatorVersion indicatorVersion) {
         indicatorVersion.setNeedsUpdate(Boolean.FALSE);
         indicatorVersion.setLastPopulateDate(new DateTime());
         indicatorVersion.setLastUpdate(new DateTime());
         indicatorVersion.setLastUpdateBy(ctx.getUserId());
+        indicatorVersion.setConsecutivePopulationFailures(0);
+        indicatorVersion.setFirstPopulationFailureDate(null);
+        indicatorVersion.setLastPopulationFailureDate(null);
         indicatorVersion = getIndicatorVersionRepository().save(indicatorVersion);
         markIndicatorInstancesAsDataUpdated(ctx, indicatorVersion);
     }
 
+    // Propagation of lastUpdate to the containing system version now happens in
+    // propagateLastUpdateToSystems, at the end of populateIndicatorVersionData, in its own
+    // retried transaction (REQUIRES_NEW) instead of a native SQL UPDATE that bypassed optimistic locking.
     private void markIndicatorInstancesAsDataUpdated(ServiceContext ctx, IndicatorVersion indicatorVersion) {
-        Set<Long> updatedSystemVersionIds = new HashSet<Long>();
         for (IndicatorInstance instance : indicatorVersion.getIndicator().getIndicatorsInstances()) {
             instance.setLastPopulateDate(new DateTime());
             getIndicatorInstanceRepository().save(instance);
-
-            // Propagate lastUpdate to the containing system version.
-            // Uses a direct SQL UPDATE (bypassing Hibernate optimistic locking) to avoid
-            // StaleObjectStateException when concurrent Kafka threads process the same system version.
-            // Case of problem: 1. Publish dataset that send kafka dataset message and kafka message for all associated queries.
-            // Indicators has two consumers (for query topic and dataset topic) Two messages come to indicators
-            // and can update the same IndicatorSystem at the same time.
-            IndicatorsSystemVersion systemVersion = instance.getElementLevel().getIndicatorsSystemVersion();
-            if (systemVersion != null && !updatedSystemVersionIds.contains(systemVersion.getId())) {
-                getIndicatorsSystemVersionRepository().updateLastUpdateById(systemVersion.getId(), new DateTime(), ctx.getUserId());
-                updatedSystemVersionIds.add(systemVersion.getId());
-            }
         }
     }
 
+    // NOTE: this used to carry @Transactional(value = "txManager"), which never did anything: the
+    // annotation is only processed with <tx:annotation-driven>, which this repo does not have (the
+    // only transaction boundary is the AOP txAdvice on *ServiceFacade methods). Left as a plain
+    // private method — it already only ever runs inside an already-open facade transaction.
     private void markIndicatorsNeedsUpdate(List<IndicatorVersion> indicatorsVersion) throws MetamacException {
         for (IndicatorVersion indicatorVersion : indicatorsVersion) {
             indicatorVersion.setNeedsUpdate(Boolean.TRUE);
@@ -2565,55 +2661,33 @@ public class IndicatorsDataServiceImpl extends IndicatorsDataServiceImplBase {
         return srmRestInternalService.retrieveVariableElementsIdByCodesOfCodelists(codelistUrn);
     }
 
+    // Only marks needsUpdate=true; the batch job populates (same as the other origins, JAXI no longer gets
+    // special treatment). Kept returning List<IndicatorVersion> for API compatibility (the Kafka consumer
+    // discards it).
+    // In jaxi/alfresco the datasetId is unique: no need for agency or version to match data sources,
+    // so this uses its own criteria (getJsonStatIndicatorsVersionsByResourceId), not queryUuid-based marking.
     @Override
-    /*
-     * Get indicators with the same datasetId and to reload data of them from jaxi system
-     * in jaxi/alfresco the datasetId is unique. it is not needed agency or version to match data sources.
-     */
     public List<IndicatorVersion> updateIndicatorsDataFromExternalDataSource(ServiceContext ctx, SpecificRecordBase message) throws MetamacException {
 
         DatasetAvro datasetAvro;
-        String datasetId;
         if (message instanceof DatasetAvro) {
             datasetAvro = (DatasetAvro) message;
         } else {
-            return new ArrayList<>();
+            return Collections.emptyList();
         }
 
-        if (!hasValidStatisticalOperation(datasetAvro)) {
-            return new ArrayList<>();
+        if (!hasValidStatisticalOperation(datasetAvro) || datasetAvro.getCode() == null) {
+            return Collections.emptyList();
         }
 
-        if (datasetAvro.getCode() != null) {
-            datasetId = datasetAvro.getCode();
-        } else {
-            return new ArrayList<>();
-        }
-
-        List<IndicatorVersion> failedPopulationIndicators = new ArrayList<>();
+        String datasetId = datasetAvro.getCode();
         List<IndicatorVersion> pendingIndicators = getJsonStatIndicatorsVersionsByResourceId(datasetId);
 
         markIndicatorsNeedsUpdate(pendingIndicators);
 
         LOG.info("Total indicatorsVersions that needs to be updated from kafka message with datasetId= {} are {}", datasetId, pendingIndicators.size());
-        for (IndicatorVersion indicatorVersion : pendingIndicators) {
-            Indicator indicator = indicatorVersion.getIndicator();
 
-            try {
-                LOG.info("Updating IndicatorVersion from topic 'jaxi_publications': code = {}, version = {}", indicatorVersion.getIndicator().getCode(), indicatorVersion.getVersionNumber());
-                populateIndicatorVersionData(ctx, indicator.getUuid(), indicatorVersion.getVersionNumber());
-            } catch (MetamacException e) {
-                LOG.error("Error populating IndicatorVersion from topic 'jaxi_publications'. Indicator: {}, Version: {}", new Object[]{indicatorVersion.getIndicator().getCode(),
-                        indicatorVersion.getVersionNumber(), e});
-                failedPopulationIndicators.add(indicatorVersion);
-            }
-        }
-        LOG.info("Finished Indicators data update process from jaxi_publications topic");
-
-        createUpdateIndicatorsDataErrorBackgroundNotification(failedPopulationIndicators);
-
-        return failedPopulationIndicators;
-
+        return Collections.emptyList();
     }
 
     private boolean hasValidStatisticalOperation(DatasetAvro datasetAvro) {
@@ -2630,18 +2704,6 @@ public class IndicatorsDataServiceImpl extends IndicatorsDataServiceImplBase {
         conditions.add(ConditionalCriteria.equal(IndicatorVersionProperties.dataSources().resourceId(), resourceId));
         conditions.add(ConditionalCriteria.equal(IndicatorVersionProperties.dataSources().queryEnvironment(), QueryEnvironmentEnum.JSON_STAT));
         return getIndicatorVersionRepository().findByCondition(conditions, PagingParameter.noLimits()).getValues();
-    }
-
-    private void createUpdateIndicatorsDataErrorBackgroundNotification(List<IndicatorVersion> failedPopulationIndicators) {
-        if (!failedPopulationIndicators.isEmpty()) {
-            getNoticesRestInternalService().createUpdateIndicatorsDataErrorBackgroundNotification(failedPopulationIndicators);
-        }
-    }
-
-    private void createUpdateIndicatorsDataErrorFromKafkaMessageNotification(List<IndicatorVersion> failedPopulationIndicators, String urn) {
-        if (!failedPopulationIndicators.isEmpty()) {
-            getNoticesRestInternalService().createUpdateIndicatorsDataErrorFromKafkaMessageNotification(failedPopulationIndicators, urn);
-        }
     }
 
     @Override

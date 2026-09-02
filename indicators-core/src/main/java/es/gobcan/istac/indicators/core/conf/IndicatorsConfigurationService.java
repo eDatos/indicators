@@ -27,6 +27,10 @@ public interface IndicatorsConfigurationService extends ConfigurationService {
 
     String retrieveQuartzExpressionUpdateIndicators() throws MetamacException;
 
+    String retrieveJsonStatConnectTimeout() throws MetamacException;
+
+    String retrieveJsonStatReadTimeout() throws MetamacException;
+
     String retrieveHelpUrl() throws MetamacException;
 
     String retrieveKafkaQueryGroup() throws MetamacException;

@@ -1,11 +1,8 @@
 package es.gobcan.istac.indicators.core.repositoryimpl;
 
-import java.sql.Timestamp;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-
-import javax.persistence.Query;
 
 import org.fornax.cartridges.sculptor.framework.accessapi.ConditionalCriteria;
 import org.fornax.cartridges.sculptor.framework.accessapi.ConditionalCriteriaBuilder;
@@ -13,7 +10,6 @@ import org.fornax.cartridges.sculptor.framework.accessapi.ConditionalCriteriaBui
 import org.fornax.cartridges.sculptor.framework.domain.LeafProperty;
 import org.fornax.cartridges.sculptor.framework.domain.PagedResult;
 import org.fornax.cartridges.sculptor.framework.domain.PagingParameter;
-import org.joda.time.DateTime;
 import org.siemac.metamac.core.common.exception.MetamacException;
 import org.springframework.stereotype.Repository;
 
@@ -66,19 +62,7 @@ public class IndicatorsSystemVersionRepositoryImpl extends IndicatorsSystemVersi
     }
 
     @Override
-    public void updateLastUpdateById(Long id, DateTime lastUpdate, String lastUpdateBy) {
-        // Native SQL bypasses Hibernate optimistic locking (no version check/increment).
-        // This is intentional: concurrent Kafka threads may update the same system version simultaneously.
-        // PersistentDateTimeWithZone stores: column1 = timestamp (millis), column2 = timezone ID.
-        Timestamp lastUpdateTimestamp = new Timestamp(lastUpdate.getMillis());
-        String timeZone = lastUpdate.getZone().getID();
-
-        Query query = getEntityManager().createNativeQuery(
-                "UPDATE TB_INDIC_SYSTEMS_VERSIONS SET LAST_UPDATE = :lastUpdate, LAST_UPDATE_TZ = :timeZone, LAST_UPDATE_BY = :lastUpdateBy WHERE ID = :id");
-        query.setParameter("lastUpdate", lastUpdateTimestamp);
-        query.setParameter("timeZone", timeZone);
-        query.setParameter("lastUpdateBy", lastUpdateBy);
-        query.setParameter("id", id);
-        query.executeUpdate();
+    public IndicatorsSystemVersion retrieveById(Long id) {
+        return getEntityManager().find(IndicatorsSystemVersion.class, id);
     }
 }
