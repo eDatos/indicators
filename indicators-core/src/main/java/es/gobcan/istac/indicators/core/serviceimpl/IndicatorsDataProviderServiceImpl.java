@@ -4,6 +4,7 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLConnection;
 import java.nio.charset.StandardCharsets;
@@ -80,13 +81,19 @@ public class IndicatorsDataProviderServiceImpl implements IndicatorsDataProvider
 
     @Override
     public String retrieveJsonStat(ServiceContext ctx, String uuid) throws MetamacException {
+        URLConnection connection = null;
         try {
-            URLConnection connection = new URL(uuid).openConnection();
+            connection = new URL(uuid).openConnection();
             connection.setConnectTimeout(Integer.parseInt(configurationService.retrieveJsonStatConnectTimeout()));
             connection.setReadTimeout(Integer.parseInt(configurationService.retrieveJsonStatReadTimeout()));
             return readJsonStat(uuid, connection);
         } catch (Exception e) {
             throw new MetamacException(e, ServiceExceptionType.JSON_STAT_RETRIEVE_ERROR, uuid);
+        } finally {
+            // Releases the connection even if getInputStream() failed before the stream's try-with-resources opened
+            if (connection instanceof HttpURLConnection) {
+                ((HttpURLConnection) connection).disconnect();
+            }
         }
     }
 
