@@ -20,10 +20,12 @@
          (dataset, query, variable element, codelist, and JAXI dataset if the environment has that topic)
          plus the KeepAliveKafkaThread watchdog = 6. The queue is unbounded (no queueCapacity), so
          ThreadPoolExecutor never creates threads above corePoolSize; with corePoolSize=5 the watchdog
-         used to queue forever in environments with the JAXI topic and consumer recovery never ran. -->
+         used to queue forever in environments with the JAXI topic and consumer recovery never ran.
+         Set generously above that minimum (rather than tuned to the exact count) so adding another
+         Kafka consumer in the future does not silently reintroduce the same bug. -->
     <bean id="kafkaTaskExecutor" class="org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor">
-        <property name="corePoolSize" value="8" />
-        <property name="maxPoolSize" value="10" />
+        <property name="corePoolSize" value="50" />
+        <property name="maxPoolSize" value="50" />
     </bean>
   
 </beans>
