@@ -87,12 +87,12 @@ public class IndicatorsUpdateJob implements Job {
 
     private void processPendingIndicator(ServiceContext ctx, IndicatorVersion indicatorVersion, List<IndicatorVersion> failedPopulationIndicators) {
         try {
-            String uuid = indicatorVersion.getIndicator().getUuid(); // EAGER (IndicatorVersionBase), safe outside the detection session
-
             if (IndicatorProcStatusEnum.ARCHIVED.equals(indicatorVersion.getProcStatus())) {
                 clearArchivedPending(ctx, indicatorVersion);
                 return;
             }
+
+            String uuid = indicatorVersion.getIndicator().getUuid(); // EAGER (IndicatorVersionBase), safe outside the detection session
             if (getTaskServiceFacade().existsTaskForResource(ctx, uuid)) {
                 return; // claimed by publish/versioning/manual reload; needsUpdate stays true, next pass picks it up
             }
