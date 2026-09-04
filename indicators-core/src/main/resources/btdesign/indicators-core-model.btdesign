@@ -210,12 +210,14 @@ Application Indicators {
 	    	planifyExportsDsplJob(String indicatorUuid, String code, boolean mergeTimeGranularities, boolean isOperational) throws MetamacException;
 	    	"Populates a given indicator version data"
 	    	@Indicator populateIndicatorVersionData(String indicatorUuid, String indicatorVersionNumber) throws MetamacException;
+	    	"Populates a given indicator version data by its own stable id, immune to versionNumber changing mid-batch"
+	    	@Indicator populateIndicatorVersionDataById(Long indicatorVersionId) throws MetamacException;
 	    	"Finds all indicator versions marked as needing a data update"
 	    	List<@IndicatorVersion> findIndicatorsVersionNeedsUpdate() throws MetamacException;
 	    	"Registers a population failure for an indicator version in its own transaction"
-	    	@IndicatorVersion registerIndicatorPopulationFailure(String indicatorUuid, String indicatorVersionNumber) throws MetamacException;
+	    	@IndicatorVersion registerIndicatorPopulationFailure(Long indicatorVersionId) throws MetamacException;
 	    	"Clears needsUpdate and the failure counters of an archived indicator version found pending in the batch queue"
-	    	clearNeedsUpdateForArchivedVersion(String indicatorUuid, String indicatorVersionNumber) throws MetamacException;
+	    	clearNeedsUpdateForArchivedVersion(Long indicatorVersionId) throws MetamacException;
 	    	"Deletes a given indicator data"
 	    	deleteIndicatorVersionData(String indicatorUuid, String indicatorVersionNumber) throws MetamacException;
 	    	"Delete a dataset reposotory"
@@ -223,8 +225,6 @@ Application Indicators {
    	
 	    	"Exports dspl"
 	    	executeExportDSPL(String indicatorUuid, String code, boolean mergeTimeGranularities, boolean isOperational) throws MetamacException;
-	    	"Updates data for all published JSON-stat indicators"
-	    	List<@IndicatorVersion> updateIndicatorsDataFromJsonStat() throws MetamacException;
 	    	"Updates data for all published indicators"
             List<@IndicatorVersion> updateIndicatorsDataFromMetamac(org.apache.avro.specific.SpecificRecordBase message) throws MetamacException;  	
             "Updates data for all published external data sources indicators"
@@ -531,20 +531,20 @@ Application Indicators {
 	    	planifyPopulateIndicatorData(String indicatorUuid, boolean sendNotifications) throws MetamacException;
 	    	"Exports DSPL"
 	    	planifyExportsDsplJob(String indicatorUuid, String code, boolean mergeTimeGranularities, boolean isOperational) throws MetamacException;
-	    	"Update indicators data JSON-stat"
-            List<@IndicatorVersion> updateIndicatorsDataFromJsonStat() throws MetamacException;  
 	    	"Update indicators data METAMAC"
 	    	List<@IndicatorVersion> updateIndicatorsDataFromMetamac(org.apache.avro.specific.SpecificRecordBase message) throws MetamacException;   
 	    	"Update indicators data jsonStat"
 	    	List<@IndicatorVersion> updateIndicatorsDataFromExternalDataSource(org.apache.avro.specific.SpecificRecordBase message) throws MetamacException;
 	    	"Populates a given indicator version data. One facade call = one transaction - used by IndicatorsUpdateJob's per-indicator loop"
 	    	@Indicator populateIndicatorVersionData(String indicatorUuid, String indicatorVersionNumber) throws MetamacException;
+	    	"Populates a given indicator version data by its own stable id, immune to versionNumber changing mid-batch"
+	    	@Indicator populateIndicatorVersionDataById(Long indicatorVersionId) throws MetamacException;
 	    	"Finds all indicator versions marked as needing a data update"
 	    	List<@IndicatorVersion> findIndicatorsVersionNeedsUpdate() throws MetamacException;
 	    	"Registers a population failure for an indicator version in its own transaction (the populate's transaction already rolled back)"
-	    	@IndicatorVersion registerIndicatorPopulationFailure(String indicatorUuid, String indicatorVersionNumber) throws MetamacException;
+	    	@IndicatorVersion registerIndicatorPopulationFailure(Long indicatorVersionId) throws MetamacException;
 	    	"Clears needsUpdate and the failure counters of an archived indicator version found pending in the batch queue"
-	    	clearNeedsUpdateForArchivedVersion(String indicatorUuid, String indicatorVersionNumber) throws MetamacException;
+	    	clearNeedsUpdateForArchivedVersion(Long indicatorVersionId) throws MetamacException;
 
 	    	// UNITS MULTIPLIERS
 	    	"Retrieves all units multipliers"
@@ -932,6 +932,7 @@ Application Indicators {
             	protected List<@IndicatorVersion> findByQuery;
             	protected List<@IndicatorVersion> findByQuery(String query, Map<String, Object> parameters, int maxResult);
             	@IndicatorVersion retrieveIndicatorVersion(String uuid, String versionNumber);
+            	@IndicatorVersion retrieveById(Long id);
             	@IndicatorVersion findPublishedIndicatorVersionByCode(String indicatorCode);
             	findByCondition(PagingParameter pagingParameter);
             	@IndicatorVersion findOneIndicatorVersionLinkedToIndicator(String indicatorUuid);

@@ -151,13 +151,15 @@ public class IndicatorsDataServicePopulateTest extends IndicatorsDataBaseTest {
 
     @Test
     public void testRegisterIndicatorPopulationFailureIncrementsCounter() throws Exception {
-        IndicatorVersion first = indicatorsDataService.registerIndicatorPopulationFailure(getServiceContextAdministrador(), INDICATOR23_UUID, INDICATOR1_VERSION);
+        Long indicatorVersionId = indicatorVersionRepository.retrieveIndicatorVersion(INDICATOR23_UUID, INDICATOR1_VERSION).getId();
+
+        IndicatorVersion first = indicatorsDataService.registerIndicatorPopulationFailure(getServiceContextAdministrador(), indicatorVersionId);
         assertEquals(Integer.valueOf(1), first.getConsecutivePopulationFailures());
         assertNotNull(first.getFirstPopulationFailureDate());
         assertNotNull(first.getLastPopulationFailureDate());
         assertEquals(first.getFirstPopulationFailureDate(), first.getLastPopulationFailureDate());
 
-        IndicatorVersion second = indicatorsDataService.registerIndicatorPopulationFailure(getServiceContextAdministrador(), INDICATOR23_UUID, INDICATOR1_VERSION);
+        IndicatorVersion second = indicatorsDataService.registerIndicatorPopulationFailure(getServiceContextAdministrador(), indicatorVersionId);
         assertEquals(Integer.valueOf(2), second.getConsecutivePopulationFailures());
         // firstPopulationFailureDate marks the start of the streak: must not move on later failures
         assertEquals(first.getFirstPopulationFailureDate(), second.getFirstPopulationFailureDate());
@@ -166,7 +168,8 @@ public class IndicatorsDataServicePopulateTest extends IndicatorsDataBaseTest {
 
     @Test
     public void testRegisterIndicatorPopulationFailureThenSuccessResetsCounter() throws Exception {
-        indicatorsDataService.registerIndicatorPopulationFailure(getServiceContextAdministrador(), INDICATOR23_UUID, INDICATOR1_VERSION);
+        Long indicatorVersionId = indicatorVersionRepository.retrieveIndicatorVersion(INDICATOR23_UUID, INDICATOR1_VERSION).getId();
+        indicatorsDataService.registerIndicatorPopulationFailure(getServiceContextAdministrador(), indicatorVersionId);
 
         // INDICATOR23 has no data sources, so populate succeeds trivially (see testPopulateIndicatorDataNoDatasources)
         indicatorsDataService.populateIndicatorData(getServiceContextAdministrador(), INDICATOR23_UUID);
@@ -182,9 +185,10 @@ public class IndicatorsDataServicePopulateTest extends IndicatorsDataBaseTest {
         IndicatorVersion version = indicatorVersionRepository.retrieveIndicatorVersion(INDICATOR23_UUID, INDICATOR1_VERSION);
         version.setNeedsUpdate(Boolean.TRUE);
         indicatorVersionRepository.save(version);
-        indicatorsDataService.registerIndicatorPopulationFailure(getServiceContextAdministrador(), INDICATOR23_UUID, INDICATOR1_VERSION);
+        Long indicatorVersionId = version.getId();
+        indicatorsDataService.registerIndicatorPopulationFailure(getServiceContextAdministrador(), indicatorVersionId);
 
-        indicatorsDataService.clearNeedsUpdateForArchivedVersion(getServiceContextAdministrador(), INDICATOR23_UUID, INDICATOR1_VERSION);
+        indicatorsDataService.clearNeedsUpdateForArchivedVersion(getServiceContextAdministrador(), indicatorVersionId);
 
         IndicatorVersion cleared = indicatorVersionRepository.retrieveIndicatorVersion(INDICATOR23_UUID, INDICATOR1_VERSION);
         assertEquals(Boolean.FALSE, cleared.getNeedsUpdate());

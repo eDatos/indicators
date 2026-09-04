@@ -867,14 +867,6 @@ public class IndicatorsServiceFacadeImpl extends IndicatorsServiceFacadeImplBase
 
 
     @Override
-    public List<IndicatorVersion> updateIndicatorsDataFromJsonStat(ServiceContext ctx) throws MetamacException {
-        // Security
-        SecurityUtils.checkServiceOperationAllowed(ctx, RoleEnum.ANY_ROLE_ALLOWED);
-
-        return getIndicatorsDataService().updateIndicatorsDataFromJsonStat(ctx);
-    }
-
-    @Override
     public List<IndicatorVersion> updateIndicatorsDataFromMetamac(ServiceContext ctx, SpecificRecordBase message) throws MetamacException {
         // Security
         SecurityUtils.checkServiceOperationAllowed(ctx, RoleEnum.ANY_ROLE_ALLOWED);
@@ -900,6 +892,14 @@ public class IndicatorsServiceFacadeImpl extends IndicatorsServiceFacadeImplBase
     }
 
     @Override
+    public Indicator populateIndicatorVersionDataById(ServiceContext ctx, Long indicatorVersionId) throws MetamacException {
+        // Security
+        SecurityUtils.checkServiceOperationAllowed(ctx, RoleEnum.ANY_ROLE_ALLOWED);
+
+        return getIndicatorsDataService().populateIndicatorVersionDataById(ctx, indicatorVersionId);
+    }
+
+    @Override
     public List<IndicatorVersion> findIndicatorsVersionNeedsUpdate(ServiceContext ctx) throws MetamacException {
         // Security
         SecurityUtils.checkServiceOperationAllowed(ctx, RoleEnum.ANY_ROLE_ALLOWED);
@@ -908,19 +908,19 @@ public class IndicatorsServiceFacadeImpl extends IndicatorsServiceFacadeImplBase
     }
 
     @Override
-    public IndicatorVersion registerIndicatorPopulationFailure(ServiceContext ctx, String indicatorUuid, String indicatorVersionNumber) throws MetamacException {
+    public IndicatorVersion registerIndicatorPopulationFailure(ServiceContext ctx, Long indicatorVersionId) throws MetamacException {
         // Security
         SecurityUtils.checkServiceOperationAllowed(ctx, RoleEnum.ANY_ROLE_ALLOWED);
 
-        return getIndicatorsDataService().registerIndicatorPopulationFailure(ctx, indicatorUuid, indicatorVersionNumber);
+        return getIndicatorsDataService().registerIndicatorPopulationFailure(ctx, indicatorVersionId);
     }
 
     @Override
-    public void clearNeedsUpdateForArchivedVersion(ServiceContext ctx, String indicatorUuid, String indicatorVersionNumber) throws MetamacException {
+    public void clearNeedsUpdateForArchivedVersion(ServiceContext ctx, Long indicatorVersionId) throws MetamacException {
         // Security
         SecurityUtils.checkServiceOperationAllowed(ctx, RoleEnum.ANY_ROLE_ALLOWED);
 
-        getIndicatorsDataService().clearNeedsUpdateForArchivedVersion(ctx, indicatorUuid, indicatorVersionNumber);
+        getIndicatorsDataService().clearNeedsUpdateForArchivedVersion(ctx, indicatorVersionId);
     }
 
     @Override

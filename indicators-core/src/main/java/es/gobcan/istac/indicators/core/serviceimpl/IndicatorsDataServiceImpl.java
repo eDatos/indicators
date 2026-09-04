@@ -27,8 +27,6 @@ import org.fornax.cartridges.sculptor.framework.domain.PagingParameter;
 import org.fornax.cartridges.sculptor.framework.errorhandling.ApplicationException;
 import org.fornax.cartridges.sculptor.framework.errorhandling.ServiceContext;
 import org.joda.time.DateTime;
-import org.joda.time.format.DateTimeFormat;
-import org.joda.time.format.DateTimeFormatter;
 import org.siemac.metamac.core.common.ent.domain.InternationalString;
 import org.siemac.metamac.core.common.enume.domain.IstacTimeGranularityEnum;
 import org.siemac.metamac.core.common.enume.domain.VersionTypeEnum;
@@ -297,37 +295,56 @@ public class IndicatorsDataServiceImpl extends IndicatorsDataServiceImplBase {
         InvocationValidator.checkPopulateIndicatorVersionData(indicatorUuid, indicatorVersionNumber, null);
 
         IndicatorVersion indicatorVersion = getIndicatorVersionRepository().retrieveIndicatorVersion(indicatorUuid, indicatorVersionNumber);
-
-        if (indicatorVersion != null) {
-            Indicator indicator = indicatorVersion.getIndicator();
-            String diffusionVersion = indicator.getIsPublished() ? indicator.getDiffusionVersionNumber() : null;
-
-            try {
-                populateAndCreateCachesForIndicatorVersion(ctx, indicatorUuid, indicatorVersionNumber);
-
-                // After diffusion version's data is populated all related systems must update their versions
-                if (IndicatorsVersionUtils.equalsVersionNumber(indicatorVersion.getVersionNumber(), diffusionVersion) && indicator.getIsPublished()) {
-                    indicator = changeDiffusionVersion(indicator);
-                }
-            } catch (MetamacException e) {
-                // Data is left inconsistent, so the version must keep showing that it needs an update
-                markIndicatorVersionNeedsUpdate(indicatorUuid, indicatorVersionNumber);
-                throw e;
-            }
-
-            propagateLastUpdateToSystems(ctx, collectSystemVersionIds(indicatorVersion));
-
-            return indicator;
-        } else {
+        if (indicatorVersion == null) {
             throw new MetamacException(ServiceExceptionType.INDICATOR_VERSION_NOT_FOUND, indicatorUuid, indicatorVersionNumber);
         }
+        return populateIndicatorVersionData(ctx, indicatorVersion);
+    }
+
+    // Used by IndicatorsUpdateJob's per-indicator loop: resolves by the version's own stable id
+    // instead of (uuid, versionNumber). That pair can go stale mid-batch when an earlier item's
+    // populate renumbers a sibling version (see changeDiffusionVersion below) while this job's
+    // pending-list snapshot, loaded in an earlier and already-closed transaction, still holds the
+    // old number.
+    @Override
+    public Indicator populateIndicatorVersionDataById(ServiceContext ctx, Long indicatorVersionId) throws MetamacException {
+        IndicatorVersion indicatorVersion = getIndicatorVersionRepository().retrieveById(indicatorVersionId);
+        if (indicatorVersion == null) {
+            LOG.warn("populateIndicatorVersionDataById: indicator version {} no longer exists, skipping", indicatorVersionId);
+            return null;
+        }
+        return populateIndicatorVersionData(ctx, indicatorVersion);
+    }
+
+    private Indicator populateIndicatorVersionData(ServiceContext ctx, IndicatorVersion indicatorVersion) throws MetamacException {
+        Indicator indicator = indicatorVersion.getIndicator();
+        String indicatorUuid = indicator.getUuid();
+        String indicatorVersionNumber = indicatorVersion.getVersionNumber();
+        String diffusionVersion = indicator.getIsPublished() ? indicator.getDiffusionVersionNumber() : null;
+
+        try {
+            populateAndCreateCachesForIndicatorVersion(ctx, indicatorUuid, indicatorVersionNumber);
+
+            // After diffusion version's data is populated all related systems must update their versions
+            if (IndicatorsVersionUtils.equalsVersionNumber(indicatorVersionNumber, diffusionVersion) && indicator.getIsPublished()) {
+                indicator = changeDiffusionVersion(indicator);
+            }
+        } catch (MetamacException e) {
+            // Data is left inconsistent, so the version must keep showing that it needs an update
+            markIndicatorVersionNeedsUpdate(indicatorUuid, indicatorVersionNumber);
+            throw e;
+        }
+
+        propagateLastUpdateToSystems(ctx, collectSystemVersionIds(indicatorVersion));
+
+        return indicator;
     }
 
     // Called by IndicatorsUpdateJob right after catching a populate failure. Needs its own transaction:
     // the populate's transaction already rolled back, so the increment would be lost if it lived there.
     @Override
-    public IndicatorVersion registerIndicatorPopulationFailure(ServiceContext ctx, String indicatorUuid, String indicatorVersionNumber) throws MetamacException {
-        IndicatorVersion indicatorVersion = getIndicatorVersionRepository().retrieveIndicatorVersion(indicatorUuid, indicatorVersionNumber);
+    public IndicatorVersion registerIndicatorPopulationFailure(ServiceContext ctx, Long indicatorVersionId) throws MetamacException {
+        IndicatorVersion indicatorVersion = getIndicatorVersionRepository().retrieveById(indicatorVersionId);
         registerPopulationFailure(indicatorVersion);
         return indicatorVersion;
     }
@@ -349,8 +366,8 @@ public class IndicatorsDataServiceImpl extends IndicatorsDataServiceImplBase {
     // in its pending queue (should be rare after the detection-side archived filter, but is possible
     // for rows already in that state before this filter existed).
     @Override
-    public void clearNeedsUpdateForArchivedVersion(ServiceContext ctx, String indicatorUuid, String indicatorVersionNumber) throws MetamacException {
-        IndicatorVersion indicatorVersion = getIndicatorVersionRepository().retrieveIndicatorVersion(indicatorUuid, indicatorVersionNumber);
+    public void clearNeedsUpdateForArchivedVersion(ServiceContext ctx, Long indicatorVersionId) throws MetamacException {
+        IndicatorVersion indicatorVersion = getIndicatorVersionRepository().retrieveById(indicatorVersionId);
         if (indicatorVersion != null) {
             indicatorVersion.setNeedsUpdate(Boolean.FALSE);
             indicatorVersion.setConsecutivePopulationFailures(0);
@@ -428,14 +445,6 @@ public class IndicatorsDataServiceImpl extends IndicatorsDataServiceImplBase {
         }
 
         protected abstract T doInMetamacTransaction(TransactionStatus status) throws MetamacException;
-    }
-
-    // Only detects and marks needsUpdate=true. The actual populate loop lives in IndicatorsUpdateJob,
-    // one facade call per indicator so each indicator gets its own transaction (txAdvice only wraps facade calls).
-    @Override
-    public List<IndicatorVersion> updateIndicatorsDataFromJsonStat(ServiceContext ctx) throws MetamacException {
-        LOG.info("Starting Indicators data update process (JSON-stat DATA)");
-        return markIndicatorsVersionWhichNeedsUpdateDueToJsonStatUpdate(ctx);
     }
 
     // Only marks needsUpdate=true; the batch job populates. Kept returning List<IndicatorVersion> for API compatibility
@@ -1739,74 +1748,6 @@ public class IndicatorsDataServiceImpl extends IndicatorsDataServiceImplBase {
         }
     }
 
-    private List<IndicatorVersion> markIndicatorsVersionWhichNeedsUpdateDueToJsonStatUpdate(ServiceContext ctx) throws MetamacException {
-
-        long startTime = System.currentTimeMillis();
-        int downloadCount = 0;
-
-        List<String> dataDefinitionsUuids = new ArrayList<>();
-        List<IndicatorVersion> indicatorsVersions = getJsonStatIndicatorsVersions();
-        List<IndicatorVersion> indicatorsVersionsFailed = new ArrayList<>();
-        DateTimeFormatter formatter = DateTimeFormat.forPattern("yyyy-MM-dd");
-
-        for (IndicatorVersion indicatorVersion : indicatorsVersions) {
-            for (DataSource dataSource : indicatorVersion.getDataSources()) {
-                if (QueryEnvironmentEnum.JSON_STAT.equals(dataSource.getQueryEnvironment())) {
-                    downloadCount++;
-                    try {
-                        DateTime jsonStatDataUpdated = retrieveJsonStatUpdatedDate(ctx, dataSource.getQueryUuid());
-                        LOG.debug("JSON-Stat Update: {}, Indicator lastPopulateDate: {}", jsonStatDataUpdated, indicatorVersion.getLastPopulateDate());
-                        if ((indicatorVersion.getLastPopulateDate() == null || indicatorVersion.getLastPopulateDate().isBefore(jsonStatDataUpdated))
-                                && !dataDefinitionsUuids.contains(dataSource.getQueryUuid())) {
-                            dataDefinitionsUuids.add(dataSource.getQueryUuid());
-                            LOG.debug("Indicator {} will be marked for data update", indicatorVersion.getCode());
-                        }
-                    } catch (MetamacException e) {
-                        boolean firstOfEpisode = indicatorVersion.getConsecutivePopulationFailures() == 0;
-                        registerPopulationFailure(indicatorVersion);
-                        if (firstOfEpisode) {
-                            LOG.error("Error retrieving the JSON-stat file of the indicator {}", indicatorVersion.getCode(), e);
-                        } else {
-                            LOG.error("Error retrieving the JSON-stat file of the indicator {}: consecutive failure #{} since {}",
-                                    new Object[]{indicatorVersion.getCode(), indicatorVersion.getConsecutivePopulationFailures(), indicatorVersion.getFirstPopulationFailureDate()});
-                        }
-                        indicatorsVersionsFailed.add(indicatorVersion);
-                    }
-                }
-            }
-        }
-        markIndicatorsVersionWhichNeedsUpdate(ctx, dataDefinitionsUuids);
-
-        LOG.info("Finished JSON-stat update detection: {} downloads in {} ms", downloadCount, System.currentTimeMillis() - startTime);
-
-        return indicatorsVersionsFailed;
-    }
-
-    // Deliberately does NOT call retrieveJsonStatData: that method also maps geographical codes via
-    // SRM, which is unnecessary here (only `updated` is read) and can throw
-    // GEOGRAPHICAL_VARIABLE_ELEMENT_NOT_FOUND_WITH_CODE, a false detection failure unrelated to
-    // whether the file actually changed.
-    private DateTime retrieveJsonStatUpdatedDate(ServiceContext ctx, String uuid) throws MetamacException {
-        try {
-            String json = getIndicatorsDataProviderService().retrieveJsonStat(ctx, uuid);
-            JsonStatData jsonStatData = jsonToJsonStatData(json);
-            return DateTimeFormat.forPattern("yyyy-MM-dd").parseDateTime(jsonStatData.getUpdated());
-        } catch (MetamacException e) {
-            throw e;
-        } catch (Exception e) {
-            throw new MetamacException(e, ServiceExceptionType.JSON_STAT_RETRIEVE_ERROR, uuid);
-        }
-    }
-
-    private List<IndicatorVersion> getJsonStatIndicatorsVersions() {
-
-        List<ConditionalCriteria> conditions = new ArrayList<ConditionalCriteria>();
-        conditions.add(ConditionalCriteria.equal(IndicatorVersionProperties.dataSources().queryEnvironment(), QueryEnvironmentEnum.JSON_STAT));
-        conditions.add(ConditionalCriteria.not(ConditionalCriteria.equal(IndicatorVersionProperties.procStatus(), IndicatorProcStatusEnum.ARCHIVED)));
-
-        return getIndicatorVersionRepository().findByCondition(conditions, PagingParameter.noLimits()).getValues();
-    }
-
     private void markIndicatorsVersionWhichNeedsUpdateDueToMetamacUpdate(ServiceContext ctx, String urn) throws MetamacException {
         List<String> dataDefinitionsUuids = new ArrayList<>(1);
 
@@ -2703,6 +2644,7 @@ public class IndicatorsDataServiceImpl extends IndicatorsDataServiceImplBase {
 
         conditions.add(ConditionalCriteria.equal(IndicatorVersionProperties.dataSources().resourceId(), resourceId));
         conditions.add(ConditionalCriteria.equal(IndicatorVersionProperties.dataSources().queryEnvironment(), QueryEnvironmentEnum.JSON_STAT));
+        conditions.add(ConditionalCriteria.not(ConditionalCriteria.equal(IndicatorVersionProperties.procStatus(), IndicatorProcStatusEnum.ARCHIVED)));
         return getIndicatorVersionRepository().findByCondition(conditions, PagingParameter.noLimits()).getValues();
     }
 

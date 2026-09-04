@@ -47,6 +47,11 @@ public class IndicatorVersionRepositoryImpl extends IndicatorVersionRepositoryBa
     }
 
     @Override
+    public IndicatorVersion retrieveById(Long id) {
+        return getEntityManager().find(IndicatorVersion.class, id);
+    }
+
+    @Override
     public IndicatorVersion findPublishedIndicatorVersionByCode(String indicatorCode) {
         Map<String, Object> parameters = new HashMap<String, Object>();
         parameters.put(INDICATOR_CODE, indicatorCode);
