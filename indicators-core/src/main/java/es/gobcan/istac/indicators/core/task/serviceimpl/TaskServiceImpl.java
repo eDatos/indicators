@@ -47,6 +47,7 @@ import es.gobcan.istac.indicators.core.enume.domain.TaskStatusTypeEnum;
 import es.gobcan.istac.indicators.core.error.ServiceExceptionType;
 import es.gobcan.istac.indicators.core.job.CategoryCacheRefreshJob;
 import es.gobcan.istac.indicators.core.job.ExportsDsplJob;
+import es.gobcan.istac.indicators.core.job.IndicatorsJsonStatPollingJob;
 import es.gobcan.istac.indicators.core.job.IndicatorsUpdateJob;
 import es.gobcan.istac.indicators.core.job.PopulateIndicatorDataJob;
 import es.gobcan.istac.indicators.core.notices.ServiceNoticeAction;
@@ -274,6 +275,24 @@ public class TaskServiceImpl extends TaskServiceImplBase implements ApplicationL
             logger.info("Job has been planned using cron expression: {}", trigger.getCronExpression());
         } catch (Exception e) {
             logger.error("An unexpected error has occurred scheduling indicators update job", e);
+        }
+    }
+
+    @Override
+    public void scheduleJsonStatPollingJob(ServiceContext ctx) {
+        try {
+            JobDetail job = JobBuilder.newJob(IndicatorsJsonStatPollingJob.class).withIdentity("jsonstat_polling_job", "cron_jobs").build();
+
+            String cronExpr = configurationService.retrieveCronExpressionJsonStatPolling();
+
+            CronTrigger trigger = newTrigger().withIdentity("trigger_jsonstat_polling", "cron_jobs")
+                    .withSchedule(CronScheduleBuilder.cronSchedule(cronExpr).withMisfireHandlingInstructionDoNothing()).build();
+
+            getScheduler().scheduleJob(job, trigger);
+
+            logger.info("JSON-stat polling job has been planned using cron expression: {}", trigger.getCronExpression());
+        } catch (Exception e) {
+            logger.error("An unexpected error has occurred scheduling the JSON-stat polling job", e);
         }
     }
 

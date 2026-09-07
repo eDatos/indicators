@@ -24,9 +24,10 @@ import es.gobcan.istac.indicators.core.service.NoticesRestInternalService;
 import es.gobcan.istac.indicators.core.serviceapi.IndicatorsServiceFacade;
 import es.gobcan.istac.indicators.core.task.serviceapi.TaskServiceFacade;
 
-// Single process for all indicator data reload: Kafka consumers and the JAXI topic only mark
-// needsUpdate=true now, this job does the actual populate. @DisallowConcurrentExecution + a single
-// Quartz worker (org.quartz.threadPool.threadCount=1) guarantee it never overlaps with itself.
+// Single process for all indicator data reload: Kafka consumers, the JAXI topic and
+// IndicatorsJsonStatPollingJob only mark needsUpdate=true now, this job does the actual populate.
+// @DisallowConcurrentExecution + a single Quartz worker (org.quartz.threadPool.threadCount=1)
+// guarantee it never overlaps with itself.
 @PersistJobDataAfterExecution
 @DisallowConcurrentExecution
 public class IndicatorsUpdateJob implements Job {

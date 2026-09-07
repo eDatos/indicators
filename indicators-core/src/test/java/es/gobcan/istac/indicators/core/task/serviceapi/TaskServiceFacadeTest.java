@@ -58,6 +58,11 @@ public class TaskServiceFacadeTest implements TaskServiceFacadeTestBase {
     }
 
     @Override
+    public void testScheduleJsonStatPollingJob() throws Exception {
+        // Quartz jobs are not tested
+    }
+
+    @Override
     public void testExecuteCategoryCacheRefreshManualTask() throws Exception {
         // no test
     }

@@ -867,6 +867,14 @@ public class IndicatorsServiceFacadeImpl extends IndicatorsServiceFacadeImplBase
 
 
     @Override
+    public List<IndicatorVersion> updateIndicatorsDataFromJsonStat(ServiceContext ctx) throws MetamacException {
+        // Security
+        SecurityUtils.checkServiceOperationAllowed(ctx, RoleEnum.ANY_ROLE_ALLOWED);
+
+        return getIndicatorsDataService().updateIndicatorsDataFromJsonStat(ctx);
+    }
+
+    @Override
     public List<IndicatorVersion> updateIndicatorsDataFromMetamac(ServiceContext ctx, SpecificRecordBase message) throws MetamacException {
         // Security
         SecurityUtils.checkServiceOperationAllowed(ctx, RoleEnum.ANY_ROLE_ALLOWED);

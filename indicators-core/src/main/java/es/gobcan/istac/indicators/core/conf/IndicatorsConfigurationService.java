@@ -55,6 +55,8 @@ public interface IndicatorsConfigurationService extends ConfigurationService {
 
     String retrieveCronExpressionCategoryCacheRefresh() throws MetamacException;
 
+    String retrieveCronExpressionJsonStatPolling() throws MetamacException;
+
     String retrieveDefaultGeographicalCodeListUrn() throws MetamacException;
 
     boolean retrieveJaxiPublicationConsumerIsDisabled();

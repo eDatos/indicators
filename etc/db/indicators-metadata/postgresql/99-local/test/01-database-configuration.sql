@@ -64,5 +64,7 @@ insert into TB_DATA_CONFIGURATIONS (ID,VERSION,SYSTEM_PROPERTY,CONF_KEY,CONF_VAL
 insert into TB_DATA_CONFIGURATIONS (ID,VERSION,SYSTEM_PROPERTY,CONF_KEY,CONF_VALUE,EXTERNALLY_PUBLISHED) values(49,1,true,'indicators.jsonstat.connect.timeout','5000',false);
 -- Timeout de LECTURA (ms), entre paquetes: si el origen deja de enviar datos este tiempo tras conectar, se aborta la descarga
 insert into TB_DATA_CONFIGURATIONS (ID,VERSION,SYSTEM_PROPERTY,CONF_KEY,CONF_VALUE,EXTERNALLY_PUBLISHED) values(50,1,true,'indicators.jsonstat.read.timeout','30000',false);
+-- Polling JSON-stat de emergencia: desactivado por defecto ("2099" = nunca en la práctica)
+insert into TB_DATA_CONFIGURATIONS (ID,VERSION,SYSTEM_PROPERTY,CONF_KEY,CONF_VALUE,EXTERNALLY_PUBLISHED) values(51,1,true,'indicators.jsonstat_polling.cron_expression','0 0 23 * * ? 2099',false);
 
 

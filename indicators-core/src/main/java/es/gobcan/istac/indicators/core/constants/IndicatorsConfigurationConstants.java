@@ -47,6 +47,9 @@ public class IndicatorsConfigurationConstants extends ConfigurationConstants {
 
     public static final String CRON_EXPRESSION_GEOGRAPHICAL_VALUES_MIGRATION = "indicators.geographical_values_migration.cron_expression";
 
+    // Emergency JSON-stat polling detection job; ships disabled (see the "never" cron in TB_DATA_CONFIGURATIONS)
+    public static final String CRON_EXPRESSION_JSONSTAT_POLLING              = "indicators.jsonstat_polling.cron_expression";
+
     public static final String ANALYTICS_SCRIPT_URL                          = "metamac.analytics.script.url";
 
     public static final String DEFAULT_GEOGRAPHICAL_CODELIST_URN                        = "indicators.geographical_values.code_list.urn";

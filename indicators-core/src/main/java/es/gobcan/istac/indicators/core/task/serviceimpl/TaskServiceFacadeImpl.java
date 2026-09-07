@@ -68,6 +68,11 @@ public class TaskServiceFacadeImpl extends TaskServiceFacadeImplBase {
     }
 
     @Override
+    public void scheduleJsonStatPollingJob(ServiceContext ctx) {
+        taskService.scheduleJsonStatPollingJob(ctx);
+    }
+
+    @Override
     public void scheduleCategoryCacheRefreshAutomaticJob(ServiceContext ctx) {
         taskService.scheduleCategoryCacheRefreshAutomaticJob(ctx);
     }

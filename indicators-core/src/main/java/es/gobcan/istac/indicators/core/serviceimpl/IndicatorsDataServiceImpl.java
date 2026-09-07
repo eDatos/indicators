@@ -27,6 +27,7 @@ import org.fornax.cartridges.sculptor.framework.domain.PagingParameter;
 import org.fornax.cartridges.sculptor.framework.errorhandling.ApplicationException;
 import org.fornax.cartridges.sculptor.framework.errorhandling.ServiceContext;
 import org.joda.time.DateTime;
+import org.joda.time.format.DateTimeFormat;
 import org.siemac.metamac.core.common.ent.domain.InternationalString;
 import org.siemac.metamac.core.common.enume.domain.IstacTimeGranularityEnum;
 import org.siemac.metamac.core.common.enume.domain.VersionTypeEnum;
@@ -450,6 +451,14 @@ public class IndicatorsDataServiceImpl extends IndicatorsDataServiceImplBase {
         }
 
         protected abstract T doInMetamacTransaction(TransactionStatus status) throws MetamacException;
+    }
+
+    // Only detects and marks needsUpdate=true. The actual populate loop lives in IndicatorsUpdateJob,
+    // one facade call per indicator so each indicator gets its own transaction (txAdvice only wraps facade calls).
+    @Override
+    public List<IndicatorVersion> updateIndicatorsDataFromJsonStat(ServiceContext ctx) throws MetamacException {
+        LOG.info("Starting Indicators data update process (JSON-stat DATA)");
+        return markIndicatorsVersionWhichNeedsUpdateDueToJsonStatUpdate(ctx);
     }
 
     // Only marks needsUpdate=true; the batch job populates. Kept returning List<IndicatorVersion> for API compatibility
@@ -1751,6 +1760,77 @@ public class IndicatorsDataServiceImpl extends IndicatorsDataServiceImplBase {
         if (exceptionItems.size() > 0) {
             throw new MetamacException(exceptionItems);
         }
+    }
+
+    private List<IndicatorVersion> markIndicatorsVersionWhichNeedsUpdateDueToJsonStatUpdate(ServiceContext ctx) throws MetamacException {
+
+        long startTime = System.currentTimeMillis();
+        int downloadCount = 0;
+
+        List<String> dataDefinitionsUuids = new ArrayList<>();
+        List<IndicatorVersion> indicatorsVersions = getJsonStatIndicatorsVersions();
+        List<IndicatorVersion> indicatorsVersionsFailed = new ArrayList<>();
+
+        for (IndicatorVersion indicatorVersion : indicatorsVersions) {
+            for (DataSource dataSource : indicatorVersion.getDataSources()) {
+                if (QueryEnvironmentEnum.JSON_STAT.equals(dataSource.getQueryEnvironment())) {
+                    downloadCount++;
+                    try {
+                        // updated is parsed at day granularity (see retrieveJsonStatUpdatedDate), so a same-day
+                        // republication after this indicator's own same-day populate is NOT detected until the
+                        // next calendar day. Known limitation of this emergency fallback; use the per-indicator
+                        // manual reload in the internal web for same-day cases.
+                        DateTime jsonStatDataUpdated = retrieveJsonStatUpdatedDate(ctx, dataSource.getQueryUuid());
+                        LOG.debug("JSON-Stat Update: {}, Indicator lastPopulateDate: {}", jsonStatDataUpdated, indicatorVersion.getLastPopulateDate());
+                        if ((indicatorVersion.getLastPopulateDate() == null || indicatorVersion.getLastPopulateDate().isBefore(jsonStatDataUpdated))
+                                && !dataDefinitionsUuids.contains(dataSource.getQueryUuid())) {
+                            dataDefinitionsUuids.add(dataSource.getQueryUuid());
+                            LOG.debug("Indicator {} will be marked for data update", indicatorVersion.getCode());
+                        }
+                    } catch (MetamacException e) {
+                        boolean firstOfEpisode = indicatorVersion.getConsecutivePopulationFailures() == 0;
+                        registerPopulationFailure(indicatorVersion);
+                        if (firstOfEpisode) {
+                            LOG.error("Error retrieving the JSON-stat file of the indicator {}", indicatorVersion.getCode(), e);
+                        } else {
+                            LOG.error("Error retrieving the JSON-stat file of the indicator {}: consecutive failure #{} since {}",
+                                    new Object[]{indicatorVersion.getCode(), indicatorVersion.getConsecutivePopulationFailures(), indicatorVersion.getFirstPopulationFailureDate()});
+                        }
+                        indicatorsVersionsFailed.add(indicatorVersion);
+                    }
+                }
+            }
+        }
+        markIndicatorsVersionWhichNeedsUpdate(ctx, dataDefinitionsUuids);
+
+        LOG.info("Finished JSON-stat update detection: {} downloads in {} ms", downloadCount, System.currentTimeMillis() - startTime);
+
+        return indicatorsVersionsFailed;
+    }
+
+    // Deliberately does NOT call retrieveJsonStatData: that method also maps geographical codes via
+    // SRM, which is unnecessary here (only `updated` is read) and can throw
+    // GEOGRAPHICAL_VARIABLE_ELEMENT_NOT_FOUND_WITH_CODE, a false detection failure unrelated to
+    // whether the file actually changed.
+    private DateTime retrieveJsonStatUpdatedDate(ServiceContext ctx, String uuid) throws MetamacException {
+        try {
+            String json = getIndicatorsDataProviderService().retrieveJsonStat(ctx, uuid);
+            JsonStatData jsonStatData = jsonToJsonStatData(json);
+            return DateTimeFormat.forPattern("yyyy-MM-dd").parseDateTime(jsonStatData.getUpdated());
+        } catch (MetamacException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new MetamacException(e, ServiceExceptionType.JSON_STAT_RETRIEVE_ERROR, uuid);
+        }
+    }
+
+    private List<IndicatorVersion> getJsonStatIndicatorsVersions() {
+
+        List<ConditionalCriteria> conditions = new ArrayList<ConditionalCriteria>();
+        conditions.add(ConditionalCriteria.equal(IndicatorVersionProperties.dataSources().queryEnvironment(), QueryEnvironmentEnum.JSON_STAT));
+        conditions.add(ConditionalCriteria.not(ConditionalCriteria.equal(IndicatorVersionProperties.procStatus(), IndicatorProcStatusEnum.ARCHIVED)));
+
+        return getIndicatorVersionRepository().findByCondition(conditions, PagingParameter.noLimits()).getValues();
     }
 
     private void markIndicatorsVersionWhichNeedsUpdateDueToMetamacUpdate(ServiceContext ctx, String urn) throws MetamacException {

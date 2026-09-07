@@ -83,6 +83,11 @@ public class TaskServiceTest implements TaskServiceTestBase {
     }
 
     @Override
+    public void testScheduleJsonStatPollingJob() throws Exception {
+        // Quartz jobs are not tested
+    }
+
+    @Override
     public void testPlanifyExportsDsplJob() throws Exception {
         // Quartz jobs are not tested
     }

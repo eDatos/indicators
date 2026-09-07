@@ -142,6 +142,11 @@ public class IndicatorsConfigurationServiceImpl extends ConfigurationServiceImpl
     }
 
     @Override
+    public String retrieveCronExpressionJsonStatPolling() throws MetamacException {
+        return retrieveProperty(IndicatorsConfigurationConstants.CRON_EXPRESSION_JSONSTAT_POLLING);
+    }
+
+    @Override
     public String retrieveDefaultGeographicalCodeListUrn() throws MetamacException {
         return retrieveProperty(IndicatorsConfigurationConstants.DEFAULT_GEOGRAPHICAL_CODELIST_URN);
     }
