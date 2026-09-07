@@ -75,6 +75,7 @@ import es.gobcan.istac.indicators.core.serviceimpl.util.PublishIndicatorResult;
 import es.gobcan.istac.indicators.core.serviceimpl.util.QueryMetamacUtils;
 import es.gobcan.istac.indicators.core.task.serviceapi.TaskService;
 import es.gobcan.istac.indicators.core.util.IndicatorsVersionUtils;
+import es.gobcan.istac.indicators.core.util.LastUpdateUtils;
 
 /**
  * Implementation of IndicatorsService
@@ -607,8 +608,7 @@ public class IndicatorsServiceImpl extends IndicatorsServiceImplBase {
             // Update indicator version metadata
             indicatorInProduction.setProcStatus(IndicatorProcStatusEnum.PUBLISHED);
             indicatorInProduction.setPublicationDate(new DateTime());
-            indicatorInProduction.setLastUpdate(new DateTime());
-            indicatorInProduction.setLastUpdateBy(ctx.getUserId());
+            LastUpdateUtils.markLastUpdate(ctx, indicatorInProduction);
             indicatorInProduction.setPublicationUser(ctx.getUserId());
             indicatorInProduction.setPublicationFailedDate(null);
             indicatorInProduction.setPublicationFailedUser(null);
@@ -674,8 +674,7 @@ public class IndicatorsServiceImpl extends IndicatorsServiceImplBase {
         indicatorInDiffusion.setProcStatus(IndicatorProcStatusEnum.ARCHIVED);
         indicatorInDiffusion.setArchiveDate(new DateTime());
         indicatorInDiffusion.setArchiveUser(ctx.getUserId());
-        indicatorInDiffusion.setLastUpdate(new DateTime());
-        indicatorInDiffusion.setLastUpdateBy(ctx.getUserId());
+        LastUpdateUtils.markLastUpdate(ctx, indicatorInDiffusion);
         indicatorInDiffusion.setNeedsUpdate(Boolean.FALSE);
         indicatorInDiffusion = getIndicatorVersionRepository().save(indicatorInDiffusion);
 
@@ -825,8 +824,7 @@ public class IndicatorsServiceImpl extends IndicatorsServiceImplBase {
         // Update indicator adding dataSource
         indicatorVersion.addDataSource(dataSource);
         indicatorVersion.setNeedsUpdate(Boolean.TRUE);
-        indicatorVersion.setLastUpdate(new DateTime());
-        indicatorVersion.setLastUpdateBy(ctx.getUserId());
+        LastUpdateUtils.markLastUpdate(ctx, indicatorVersion);
         getIndicatorVersionRepository().save(indicatorVersion);
 
         return dataSource;
@@ -864,8 +862,7 @@ public class IndicatorsServiceImpl extends IndicatorsServiceImplBase {
 
         IndicatorVersion indicatorVersion = updatedDataSource.getIndicatorVersion();
         indicatorVersion.setNeedsUpdate(Boolean.TRUE);
-        indicatorVersion.setLastUpdate(new DateTime());
-        indicatorVersion.setLastUpdateBy(ctx.getUserId());
+        LastUpdateUtils.markLastUpdate(ctx, indicatorVersion);
         getIndicatorVersionRepository().save(indicatorVersion);
 
         return updatedDataSource;

@@ -54,6 +54,7 @@ import es.gobcan.istac.indicators.core.error.ServiceExceptionType;
 import es.gobcan.istac.indicators.core.serviceapi.IndicatorsService;
 import es.gobcan.istac.indicators.core.serviceapi.IndicatorsSystemsService;
 import es.gobcan.istac.indicators.core.serviceimpl.util.ServiceUtils;
+import es.gobcan.istac.indicators.core.util.LastUpdateUtils;
 
 @Component
 public class Dto2DoMapperImpl extends CommonDto2DoMapperImpl implements Dto2DoMapper {
@@ -109,8 +110,7 @@ public class Dto2DoMapperImpl extends CommonDto2DoMapperImpl implements Dto2DoMa
 
         // Optimistic locking: Update "update date" attribute to force update to root entity, to increase attribute "version"
         target.setUpdateDate(new DateTime());
-        target.setLastUpdate(new DateTime());
-        target.setLastUpdateBy(ctx.getUserId());
+        LastUpdateUtils.markLastUpdate(ctx, target);
 
         return target;
     }
@@ -279,8 +279,7 @@ public class Dto2DoMapperImpl extends CommonDto2DoMapperImpl implements Dto2DoMa
 
         // Optimistic locking: Update "update date" attribute to force update to root entity, to increase attribute "version"
         target.setUpdateDate(new DateTime());
-        target.setLastUpdate(new DateTime());
-        target.setLastUpdateBy(ctx.getUserId());
+        LastUpdateUtils.markLastUpdate(ctx, target);
 
         // Attributes modifiables
         target.setTitle(internationalStringDtoToDo(source.getTitle(), target.getTitle(), ServiceExceptionParameters.INDICATOR_TITLE));

@@ -45,6 +45,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
@@ -124,6 +125,7 @@ import es.gobcan.istac.indicators.core.serviceimpl.util.ServiceUtils;
 import es.gobcan.istac.indicators.core.serviceimpl.util.TimeVariableUtils;
 import es.gobcan.istac.indicators.core.util.DsdProcessor;
 import es.gobcan.istac.indicators.core.util.IndicatorsVersionUtils;
+import es.gobcan.istac.indicators.core.util.LastUpdateUtils;
 import es.gobcan.istac.indicators.core.vo.GeographicalCodeVO;
 import es.gobcan.istac.indicators.core.vo.IndicatorObservationsExtendedVO;
 import es.gobcan.istac.indicators.core.vo.IndicatorObservationsVO;
@@ -411,18 +413,21 @@ public class IndicatorsDataServiceImpl extends IndicatorsDataServiceImplBase {
                     protected Object doInMetamacTransaction(TransactionStatus status) throws MetamacException {
                         IndicatorsSystemVersion systemVersion = getIndicatorsSystemVersionRepository().retrieveById(systemVersionId);
                         if (systemVersion != null) {
-                            systemVersion.setLastUpdate(new DateTime());
-                            systemVersion.setLastUpdateBy(ctx.getUserId());
+                            LastUpdateUtils.markLastUpdate(ctx, systemVersion);
                             getIndicatorsSystemVersionRepository().save(systemVersion);
                         }
                         return null;
                     }
                 });
                 return;
-            } catch (RuntimeException e) {
+            } catch (OptimisticLockingFailureException e) {
                 if (attempt == MAX_LAST_UPDATE_PROPAGATION_ATTEMPTS) {
                     LOG.warn("Could not propagate lastUpdate to system version {} after {} attempts", new Object[]{systemVersionId, MAX_LAST_UPDATE_PROPAGATION_ATTEMPTS, e});
                 }
+            } catch (RuntimeException e) {
+                // Not a lock conflict, so retrying will not help: log immediately instead of hiding a real bug behind pointless retries.
+                LOG.error("Unexpected error propagating lastUpdate to system version {}", systemVersionId, e);
+                return;
             }
         }
     }
@@ -1768,8 +1773,7 @@ public class IndicatorsDataServiceImpl extends IndicatorsDataServiceImplBase {
     private void markIndicatorVersionAsDataUpdated(ServiceContext ctx, IndicatorVersion indicatorVersion) {
         indicatorVersion.setNeedsUpdate(Boolean.FALSE);
         indicatorVersion.setLastPopulateDate(new DateTime());
-        indicatorVersion.setLastUpdate(new DateTime());
-        indicatorVersion.setLastUpdateBy(ctx.getUserId());
+        LastUpdateUtils.markLastUpdate(ctx, indicatorVersion);
         indicatorVersion.setConsecutivePopulationFailures(0);
         indicatorVersion.setFirstPopulationFailureDate(null);
         indicatorVersion.setLastPopulationFailureDate(null);
