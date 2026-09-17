@@ -47,7 +47,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import es.gobcan.istac.edatos.dataset.repository.domain.AttributeAttachmentLevelEnum;
 import es.gobcan.istac.edatos.dataset.repository.dto.AttributeDto;
@@ -239,6 +238,7 @@ public class IndicatorsDataServiceImpl extends IndicatorsDataServiceImplBase {
 
         // avoid populating archived
         if (indicator.getIsPublished()) {
+            markIndicatorVersionNeedsUpdate(indicatorUuid, indicator.getDiffusionVersionNumber());
             try {
                 indicator = populateIndicatorVersionData(ctx, indicatorUuid, indicator.getDiffusionVersionNumber());
             } catch (MetamacException e) {
@@ -247,6 +247,7 @@ public class IndicatorsDataServiceImpl extends IndicatorsDataServiceImplBase {
             }
         }
         if (indicator.getProductionVersionNumber() != null) {
+            markIndicatorVersionNeedsUpdate(indicatorUuid, indicator.getProductionVersionNumber());
             try {
                 populateIndicatorVersionData(ctx, indicatorUuid, indicator.getProductionVersionNumber());
             } catch (MetamacException e) {
@@ -287,11 +288,17 @@ public class IndicatorsDataServiceImpl extends IndicatorsDataServiceImplBase {
             Indicator indicator = indicatorVersion.getIndicator();
             String diffusionVersion = indicator.getIsPublished() ? indicator.getDiffusionVersionNumber() : null;
 
-            populateAndCreateCachesForIndicatorVersion(ctx, indicatorUuid, indicatorVersionNumber);
+            try {
+                populateAndCreateCachesForIndicatorVersion(ctx, indicatorUuid, indicatorVersionNumber);
 
-            // After diffusion version's data is populated all related systems must update their versions
-            if (IndicatorsVersionUtils.equalsVersionNumber(indicatorVersion.getVersionNumber(), diffusionVersion) && indicator.getIsPublished()) {
-                indicator = changeDiffusionVersion(indicator);
+                // After diffusion version's data is populated all related systems must update their versions
+                if (IndicatorsVersionUtils.equalsVersionNumber(indicatorVersion.getVersionNumber(), diffusionVersion) && indicator.getIsPublished()) {
+                    indicator = changeDiffusionVersion(indicator);
+                }
+            } catch (MetamacException e) {
+                // Data is left inconsistent, so the version must keep showing that it needs an update
+                markIndicatorVersionNeedsUpdate(indicatorUuid, indicatorVersionNumber);
+                throw e;
             }
             return indicator;
         } else {
@@ -1713,7 +1720,7 @@ public class IndicatorsDataServiceImpl extends IndicatorsDataServiceImplBase {
 
     private void markIndicatorsVersionWhichNeedsUpdate(ServiceContext ctx, List<String> dataDefinitionsUuids) throws MetamacException {
         List<IndicatorVersion> pendingIndicators = getIndicatorVersionRepository().findIndicatorsVersionLinkedToAnyDataUuids(dataDefinitionsUuids);
-        markIndicatorsNeedsUpdateTransactional(pendingIndicators);
+        markIndicatorsNeedsUpdate(pendingIndicators);
     }
 
     // No more inconsistent data, no more needs update, update last populate date
@@ -1731,11 +1738,21 @@ public class IndicatorsDataServiceImpl extends IndicatorsDataServiceImplBase {
         }
     }
 
-    @Transactional(value = "txManager")
-    private void markIndicatorsNeedsUpdateTransactional(List<IndicatorVersion> indicatorsVersion) throws MetamacException {
+    private void markIndicatorsNeedsUpdate(List<IndicatorVersion> indicatorsVersion) throws MetamacException {
         for (IndicatorVersion indicatorVersion : indicatorsVersion) {
             indicatorVersion.setNeedsUpdate(Boolean.TRUE);
             getIndicatorVersionRepository().save(indicatorVersion);
+        }
+    }
+
+    private void markIndicatorVersionNeedsUpdate(String indicatorUuid, String versionNumber) {
+        try {
+            IndicatorVersion indicatorVersion = getIndicatorVersionRepository().retrieveIndicatorVersion(indicatorUuid, versionNumber);
+            if (indicatorVersion != null) {
+                markIndicatorsNeedsUpdate(Collections.singletonList(indicatorVersion));
+            }
+        } catch (Exception e) {
+            LOG.error("Error marking needsUpdate for indicator {} version {}", new Object[]{indicatorUuid, versionNumber, e});
         }
     }
 
@@ -2560,6 +2577,8 @@ public class IndicatorsDataServiceImpl extends IndicatorsDataServiceImplBase {
         List<IndicatorVersion> failedPopulationIndicators = new ArrayList<>();
         List<IndicatorVersion> pendingIndicators = getJsonStatIndicatorsVersionsByResourceId(datasetId);
 
+        markIndicatorsNeedsUpdate(pendingIndicators);
+
         LOG.info("Total indicatorsVersions that needs to be updated from kafka message with datasetId= {} are {}", datasetId, pendingIndicators.size());
         for (IndicatorVersion indicatorVersion : pendingIndicators) {
             Indicator indicator = indicatorVersion.getIndicator();
@@ -2568,8 +2587,8 @@ public class IndicatorsDataServiceImpl extends IndicatorsDataServiceImplBase {
                 LOG.info("Updating IndicatorVersion from topic 'jaxi_publications': code = {}, version = {}", indicatorVersion.getIndicator().getCode(), indicatorVersion.getVersionNumber());
                 populateIndicatorVersionData(ctx, indicator.getUuid(), indicatorVersion.getVersionNumber());
             } catch (MetamacException e) {
-                LOG.error("Error populating IndicatorVersion from topic 'jaxi_publications'. Indicator: {}, Version: {}", indicatorVersion.getIndicator().getCode(),
-                        indicatorVersion.getVersionNumber());
+                LOG.error("Error populating IndicatorVersion from topic 'jaxi_publications'. Indicator: {}, Version: {}", new Object[]{indicatorVersion.getIndicator().getCode(),
+                        indicatorVersion.getVersionNumber(), e});
                 failedPopulationIndicators.add(indicatorVersion);
             }
         }
