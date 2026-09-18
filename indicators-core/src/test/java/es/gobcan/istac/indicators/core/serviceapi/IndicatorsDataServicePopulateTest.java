@@ -3,6 +3,7 @@ package es.gobcan.istac.indicators.core.serviceapi;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static org.mockito.Mockito.when;
 
@@ -10,10 +11,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import org.fornax.cartridges.sculptor.framework.errorhandling.ServiceContext;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Matchers;
+import org.mockito.Mockito;
 import org.siemac.metamac.core.common.exception.MetamacException;
 import org.siemac.metamac.core.common.exception.MetamacExceptionItem;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -30,16 +33,28 @@ import es.gobcan.istac.indicators.core.error.ServiceExceptionParameters;
 import es.gobcan.istac.indicators.core.error.ServiceExceptionType;
 import es.gobcan.istac.indicators.core.service.SrmRestInternalService;
 import es.gobcan.istac.indicators.core.serviceapi.utils.SrmResourcesMocks;
+import es.ibestat.jaxi.stream.messages.DatasetAvro;
+import es.ibestat.jaxi.stream.messages.ExternalItemAvro;
 
 /**
  * Spring based transactional test with DbUnit support.
  */
 @RunWith(SpringJUnit4ClassRunner.class)
 @ContextConfiguration(locations = {"classpath:spring/include/indicators-data-service-populate-mockito.xml", "classpath:spring/include/indicators-srm-service-mockito.xml",
-        "classpath:spring/applicationContext-test.xml"})
+        "classpath:spring/include/indicators-notices-service-mockito.xml", "classpath:spring/applicationContext-test.xml"})
 @TransactionConfiguration(defaultRollback = true, transactionManager = "txManager")
 @Transactional
 public class IndicatorsDataServicePopulateTest extends IndicatorsDataBaseTest {
+
+    private static final String                                                   INDICATOR30_UUID                      = "Indicator-30";
+    private static final String                                                   INDICATOR30_VERSION                   = IndicatorsDataBaseTest.INIT_VERSION;
+
+    private static final String                                                   INDICATOR31_UUID                      = "Indicator-31";
+    private static final String                                                   INDICATOR31_VERSION                   = IndicatorsDataBaseTest.INIT_VERSION;
+    private static final String                                                   INDICATOR31_RESOURCE_ID               = "test-resource-31";
+
+    private static final String                                                   JSONSTAT_INVALID_TIME_URL             = "http://test.example.com/jsonstat-time-values-invalid.json";
+    private static final String                                                   JSONSTAT_INVALID_TIME_FILE            = "json-stat/jsonstat-time-values-invalid.json";
 
     /* Has geographic and time variables */
     private static final String                                                   INDICATOR1_UUID                       = "Indicator-1";
@@ -75,6 +90,9 @@ public class IndicatorsDataServicePopulateTest extends IndicatorsDataBaseTest {
 
     @Autowired
     protected es.gobcan.istac.indicators.core.conf.IndicatorsConfigurationService configurationService;
+
+    @Autowired
+    private IndicatorsDataProviderService                                         indicatorsDataProviderService;
 
     @Before
     public void initMock() throws MetamacException {
@@ -139,6 +157,58 @@ public class IndicatorsDataServicePopulateTest extends IndicatorsDataBaseTest {
     @Override
     protected String getDataSetDSRepoFile() {
         return "dbunit/IndicatorsDataServiceTest_DataSetRepository.xml";
+    }
+
+    @Test
+    public void testPopulateIndicatorData_WhenPopulateFails_ThenNeedsUpdateIsTrue() throws Exception {
+        // Precondition: needsUpdate is false
+        IndicatorVersion versionBefore = indicatorVersionRepository.retrieveIndicatorVersion(INDICATOR30_UUID, INDICATOR30_VERSION);
+        assertEquals(Boolean.FALSE, versionBefore.getNeedsUpdate());
+
+        // Mock: provider returns a JSON-stat with an invalid time code (TT), which triggers DATA_COMPATIBILITY_TIME_VALUES_INVALID
+        String invalidJson = readFile(JSONSTAT_INVALID_TIME_FILE);
+        when(indicatorsDataProviderService.retrieveJsonStat(Matchers.any(ServiceContext.class), Matchers.eq(JSONSTAT_INVALID_TIME_URL))).thenReturn(invalidJson);
+
+        // Execute populate — it must fail internally but not throw (errors are collected and returned)
+        List<MetamacExceptionItem> errors = indicatorsDataService.populateIndicatorData(getServiceContextAdministrador(), INDICATOR30_UUID);
+
+        // Verify populate reported errors
+        assertNotNull(errors);
+        assertTrue(errors.size() > 0);
+
+        // Verify needsUpdate is now true
+        IndicatorVersion versionAfter = indicatorVersionRepository.retrieveIndicatorVersion(INDICATOR30_UUID, INDICATOR30_VERSION);
+        assertEquals(Boolean.TRUE, versionAfter.getNeedsUpdate());
+    }
+
+    @Test
+    public void testUpdateIndicatorsDataFromExternalDataSource_WhenPopulateFails_ThenNeedsUpdateIsTrue() throws Exception {
+        // Precondition: needsUpdate is false
+        IndicatorVersion versionBefore = indicatorVersionRepository.retrieveIndicatorVersion(INDICATOR31_UUID, INDICATOR31_VERSION);
+        assertEquals(Boolean.FALSE, versionBefore.getNeedsUpdate());
+
+        // Mock: provider returns a JSON-stat with an invalid time code (TT)
+        String invalidJson = readFile(JSONSTAT_INVALID_TIME_FILE);
+        when(indicatorsDataProviderService.retrieveJsonStat(Matchers.any(ServiceContext.class), Matchers.eq(JSONSTAT_INVALID_TIME_URL))).thenReturn(invalidJson);
+
+        // Build a DatasetAvro message referencing INDICATOR31_RESOURCE_ID
+        ExternalItemAvro statisticalOperation = Mockito.mock(ExternalItemAvro.class);
+        when(statisticalOperation.getCode()).thenReturn("C00010A");
+
+        DatasetAvro datasetAvro = Mockito.mock(DatasetAvro.class);
+        when(datasetAvro.getStatisticalOperation()).thenReturn(statisticalOperation);
+        when(datasetAvro.getCode()).thenReturn(INDICATOR31_RESOURCE_ID);
+
+        // Execute update from external source
+        List<IndicatorVersion> failed = indicatorsDataService.updateIndicatorsDataFromExternalDataSource(getServiceContextAdministrador(), datasetAvro);
+
+        // Verify the indicator was in the failed list
+        assertNotNull(failed);
+        assertTrue(failed.size() > 0);
+
+        // Verify needsUpdate is now true
+        IndicatorVersion versionAfter = indicatorVersionRepository.retrieveIndicatorVersion(INDICATOR31_UUID, INDICATOR31_VERSION);
+        assertEquals(Boolean.TRUE, versionAfter.getNeedsUpdate());
     }
 
     /* Utils for indicators base data */
