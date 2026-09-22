@@ -45,6 +45,7 @@ import es.gobcan.istac.indicators.core.conf.IndicatorsConfigurationService;
 import es.gobcan.istac.indicators.core.domain.Indicator;
 import es.gobcan.istac.indicators.core.enume.domain.TaskStatusTypeEnum;
 import es.gobcan.istac.indicators.core.error.ServiceExceptionType;
+import es.gobcan.istac.indicators.core.error.utils.TranslateExceptionUtils;
 import es.gobcan.istac.indicators.core.job.CategoryCacheRefreshJob;
 import es.gobcan.istac.indicators.core.job.ExportsDsplJob;
 import es.gobcan.istac.indicators.core.job.IndicatorsJsonStatPollingJob;
@@ -112,12 +113,13 @@ public class TaskServiceImpl extends TaskServiceImplBase implements ApplicationL
     // for free. Pure Quartz/RAMJobStore manipulation, no Hibernate session involved.
     public synchronized void claimBatchPopulationLock(ServiceContext ctx, String indicatorUuid) throws MetamacException {
         JobKey jobKey = createJobKeyForPopulationIndicatorData(createTaskNameForPopulationIndicatorData(indicatorUuid));
-        checkSameJobNotExists(jobKey);
+        checkSameJobNotExists(ctx, jobKey);
         JobDetail jobDetail = newJob().ofType(IndicatorsUpdateJob.class).withIdentity(jobKey).storeDurably().build();
         try {
             getScheduler().addJob(jobDetail, false);
         } catch (SchedulerException e) {
-            throw MetamacExceptionBuilder.builder().withCause(e).withExceptionItems(ServiceExceptionType.TASKS_SCHEDULER_ERROR).withMessageParameters(e.getMessage()).build();
+            throw TranslateExceptionUtils.translateMetamacException(ctx,
+                    MetamacExceptionBuilder.builder().withCause(e).withExceptionItems(ServiceExceptionType.TASKS_SCHEDULER_ERROR).withMessageParameters(e.getMessage()).build());
         }
     }
 
@@ -126,7 +128,8 @@ public class TaskServiceImpl extends TaskServiceImplBase implements ApplicationL
         try {
             getScheduler().deleteJob(jobKey);
         } catch (SchedulerException e) {
-            throw MetamacExceptionBuilder.builder().withCause(e).withExceptionItems(ServiceExceptionType.TASKS_SCHEDULER_ERROR).withMessageParameters(e.getMessage()).build();
+            throw TranslateExceptionUtils.translateMetamacException(ctx,
+                    MetamacExceptionBuilder.builder().withCause(e).withExceptionItems(ServiceExceptionType.TASKS_SCHEDULER_ERROR).withMessageParameters(e.getMessage()).build());
         }
     }
 
@@ -142,7 +145,7 @@ public class TaskServiceImpl extends TaskServiceImplBase implements ApplicationL
         JobKey populationIndicatorDataJobKey = createJobKeyForPopulationIndicatorData(populationIndicatorDataTaskName);
         TriggerKey populationIndicatorDataTriggerKey = createTriggerKeyForPopulationIndicatorData(populationIndicatorDataTaskName);
 
-        checkExistTaskInResource(populationIndicatorDataJobKey);
+        checkSameJobNotExists(ctx, populationIndicatorDataJobKey);
         checkExistsGarbage(populationIndicatorDataTaskName);
 
         JobDetail jobDetail = createPopulateIndicatorDataJob(ctx, indicatorUuid, populationIndicatorDataTaskName, user, populationIndicatorDataJobKey, sendNotifications);
@@ -337,24 +340,25 @@ public class TaskServiceImpl extends TaskServiceImplBase implements ApplicationL
         return getTaskRepository().findByCondition(conditions, pageAccess);
     }
 
-    private void checkExistTaskInResource(JobKey jobKey) throws MetamacException {
-        checkSameJobNotExists(jobKey);
-    }
-
     private void checkExistTaskInResource(ServiceContext ctx, JobKey jobKey) throws MetamacException {
-        checkSameJobNotExists(jobKey);
+        checkSameJobNotExists(ctx, jobKey);
 
         checkExistUpdateCategoryCacheResource(ctx);
 
     }
 
-    private void checkSameJobNotExists(JobKey populationIndicatorDataJobKey) throws MetamacException {
+    // ctx is only used to translate the exception message for the session locale (both exceptions
+    // here can reach a live GWT request, e.g. publishIndicator/versioningIndicator racing the batch
+    // job for the same indicator's claim) — see TranslateExceptionUtils.
+    private void checkSameJobNotExists(ServiceContext ctx, JobKey populationIndicatorDataJobKey) throws MetamacException {
         try {
             if (getScheduler().checkExists(populationIndicatorDataJobKey)) {
-                throw MetamacExceptionBuilder.builder().withExceptionItems(ServiceExceptionType.TASKS_ERROR_MAX_CURRENT_JOBS).withLoggedLevel(ExceptionLevelEnum.ERROR).build();
+                throw TranslateExceptionUtils.translateMetamacException(ctx,
+                        MetamacExceptionBuilder.builder().withExceptionItems(ServiceExceptionType.TASKS_ERROR_MAX_CURRENT_JOBS).withLoggedLevel(ExceptionLevelEnum.ERROR).build());
             }
         } catch (SchedulerException e) {
-            throw MetamacExceptionBuilder.builder().withCause(e).withExceptionItems(ServiceExceptionType.TASKS_SCHEDULER_ERROR).withMessageParameters(e.getMessage()).build();
+            throw TranslateExceptionUtils.translateMetamacException(ctx,
+                    MetamacExceptionBuilder.builder().withCause(e).withExceptionItems(ServiceExceptionType.TASKS_SCHEDULER_ERROR).withMessageParameters(e.getMessage()).build());
         }
     }
 
