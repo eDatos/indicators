@@ -8,10 +8,13 @@
 
 *Se deberá realizar primero la actualización de la versión 1.0.0 a la 2.0.0 y luego desde la 2.0.0 a la 3.0.0*
 
-## 12.x.x a 12.x.x-SNAPSHOT
+## 12.7.2 a 12.7.3-SNAPSHOT
 
 - Se han realizado cambios en la base de datos **indicators**, por ello se proveen una serie de scripts SQL para adaptarse a la nueva versión.
-  Ejecutar los scripts de la siguiente ruta en el esquema correspondiente: [etc/changes-from-release/12.x.x/db/indicators/postgresql/](etc/changes-from-release/12.x.x/db/indicators/postgresql)
+  * El script /indicators/etc/changes-from-release/12.7.2/db/indicators/postgresql/adecuacion_nuevo_campo_last_update/20260617_backfill_last_update_from_audit.sql dejar para el final porque es un script de adecuación.
+   * Ejecutar los scripts de la siguiente ruta en el esquema correspondiente: [etc/changes-from-release/12.7.2/db/indicators/postgresql/](etc/changes-from-release/12.7.2/db/indicators/postgresql)
+    *  Ejecutar los scripts de la siguiente ruta: [etc/changes-from-release/12.7.2/db/common-metadata/postgresql/](etc/changes-from-release/12.7.2/db/common-metadata/postgresql)
+     * Una vez ejecutado los scripts anteriores que crean los nuevos campos, ejecutar el script de adecuación que se indica /indicators/etc/changes-from-release/12.7.2/db/indicators/postgresql/adecuacion_nuevo_campo_last_update/20260617_backfill_last_update_from_audit.sql para ponerles un valor por defecto.
 
 
 ## 12.6.0 a 12.7.0
