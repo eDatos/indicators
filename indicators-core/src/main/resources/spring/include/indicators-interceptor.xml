@@ -11,8 +11,6 @@
   <bean id="hibernateErrorHandlingAdvice" class="org.fornax.cartridges.sculptor.framework.errorhandling.HibernateErrorHandlingAdvice"/>  
   <bean id="serviceContextStoreAdvice" class="org.fornax.cartridges.sculptor.framework.errorhandling.ServiceContextStoreAdvice"/>
   
-  <!-- Logging interceptor -->
-  <bean id="loggingHandlingAdvice" class="org.siemac.metamac.core.common.aop.MetamacErrorHandling" />
   <bean id="flushingHandlingAdvice" class="es.gobcan.istac.indicators.aop.FlushingInterceptor" />
   <bean id="disableFlushHandlingAdvice" class="es.gobcan.istac.indicators.aop.DisableFlushInterceptor" />
     
@@ -40,11 +38,6 @@
     <aop:advisor pointcut-ref="serviceFacadePointCut" advice-ref="errorHandlingAdvice" order="3"/>  
     <aop:advisor pointcut-ref="serviceFacadePointCut" advice-ref="hibernateErrorHandlingAdvice" order="4"/>  
     <aop:advisor pointcut-ref="updatingServiceFacadePointCut" advice-ref="jpaInterceptorFlushEager" order="5"/>
-    
-    <!-- Logging interceptor -->
-    <aop:aspect id="afterThrowing" ref="loggingHandlingAdvice">
-        <aop:after-throwing pointcut-ref="serviceFacadePointCut" throwing="ex" method="afterThrowing"/>
-    </aop:aspect> 
     
     <!-- Flushing interceptor -->
     <aop:aspect id="flushing" ref="flushingHandlingAdvice">

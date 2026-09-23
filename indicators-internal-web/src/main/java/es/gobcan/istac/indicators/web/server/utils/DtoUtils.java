@@ -129,6 +129,8 @@ public class DtoUtils {
             indicatorsSystemDtoWeb.setCreatedBy(indicatorsSystemDto.getCreatedBy());
             indicatorsSystemDtoWeb.setLastUpdated(indicatorsSystemDto.getLastUpdated());
             indicatorsSystemDtoWeb.setLastUpdatedBy(indicatorsSystemDto.getLastUpdatedBy());
+            indicatorsSystemDtoWeb.setLastUpdate(indicatorsSystemDto.getLastUpdate());
+            indicatorsSystemDtoWeb.setLastUpdateBy(indicatorsSystemDto.getLastUpdateBy());
             indicatorsSystemDtoWeb.setStreamMessageStatus(indicatorsSystemDto.getStreamMessageStatus());
             indicatorsSystemDtoWeb.setIsOperational(indicatorsSystemDto.getIsOperational());
             indicatorsSystemDtoWeb.setVersionOptimisticLocking(indicatorsSystemDto.getVersionOptimisticLocking());

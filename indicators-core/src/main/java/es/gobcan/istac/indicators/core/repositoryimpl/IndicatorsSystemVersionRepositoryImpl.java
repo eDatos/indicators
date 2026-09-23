@@ -60,4 +60,9 @@ public class IndicatorsSystemVersionRepositoryImpl extends IndicatorsSystemVersi
         PagedResult<IndicatorsSystemVersion> result = findByCondition(conditions, pagingParameter);
         return result.getValues();
     }
+
+    @Override
+    public IndicatorsSystemVersion retrieveById(Long id) {
+        return getEntityManager().find(IndicatorsSystemVersion.class, id);
+    }
 }

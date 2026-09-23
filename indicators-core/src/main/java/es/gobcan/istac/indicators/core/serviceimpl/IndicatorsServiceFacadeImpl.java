@@ -35,6 +35,7 @@ import es.gobcan.istac.indicators.core.domain.Dimension;
 import es.gobcan.istac.indicators.core.domain.ElementLevel;
 import es.gobcan.istac.indicators.core.domain.GeographicalGranularity;
 import es.gobcan.istac.indicators.core.domain.GeographicalValue;
+import es.gobcan.istac.indicators.core.domain.Indicator;
 import es.gobcan.istac.indicators.core.domain.IndicatorInstance;
 import es.gobcan.istac.indicators.core.domain.IndicatorVersion;
 import es.gobcan.istac.indicators.core.domain.IndicatorsSystem;
@@ -887,6 +888,47 @@ public class IndicatorsServiceFacadeImpl extends IndicatorsServiceFacadeImplBase
         SecurityUtils.checkServiceOperationAllowed(ctx, RoleEnum.ANY_ROLE_ALLOWED);
 
         return getIndicatorsDataService().updateIndicatorsDataFromExternalDataSource(ctx, message);
+    }
+
+    // Single indicator, single transaction — used by IndicatorsUpdateJob's per-indicator loop
+    @Override
+    public Indicator populateIndicatorVersionData(ServiceContext ctx, String indicatorUuid, String indicatorVersionNumber) throws MetamacException {
+        // Security
+        SecurityUtils.checkServiceOperationAllowed(ctx, RoleEnum.ANY_ROLE_ALLOWED);
+
+        return getIndicatorsDataService().populateIndicatorVersionData(ctx, indicatorUuid, indicatorVersionNumber);
+    }
+
+    @Override
+    public Indicator populateIndicatorVersionDataById(ServiceContext ctx, Long indicatorVersionId) throws MetamacException {
+        // Security
+        SecurityUtils.checkServiceOperationAllowed(ctx, RoleEnum.ANY_ROLE_ALLOWED);
+
+        return getIndicatorsDataService().populateIndicatorVersionDataById(ctx, indicatorVersionId);
+    }
+
+    @Override
+    public List<IndicatorVersion> findIndicatorsVersionNeedsUpdate(ServiceContext ctx) throws MetamacException {
+        // Security
+        SecurityUtils.checkServiceOperationAllowed(ctx, RoleEnum.ANY_ROLE_ALLOWED);
+
+        return getIndicatorsDataService().findIndicatorsVersionNeedsUpdate(ctx);
+    }
+
+    @Override
+    public IndicatorVersion registerIndicatorPopulationFailure(ServiceContext ctx, Long indicatorVersionId) throws MetamacException {
+        // Security
+        SecurityUtils.checkServiceOperationAllowed(ctx, RoleEnum.ANY_ROLE_ALLOWED);
+
+        return getIndicatorsDataService().registerIndicatorPopulationFailure(ctx, indicatorVersionId);
+    }
+
+    @Override
+    public void clearNeedsUpdateForArchivedVersion(ServiceContext ctx, Long indicatorVersionId) throws MetamacException {
+        // Security
+        SecurityUtils.checkServiceOperationAllowed(ctx, RoleEnum.ANY_ROLE_ALLOWED);
+
+        getIndicatorsDataService().clearNeedsUpdateForArchivedVersion(ctx, indicatorVersionId);
     }
 
     @Override

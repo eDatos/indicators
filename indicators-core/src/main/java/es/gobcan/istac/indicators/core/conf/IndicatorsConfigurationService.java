@@ -27,6 +27,10 @@ public interface IndicatorsConfigurationService extends ConfigurationService {
 
     String retrieveQuartzExpressionUpdateIndicators() throws MetamacException;
 
+    String retrieveJsonStatConnectTimeout() throws MetamacException;
+
+    String retrieveJsonStatReadTimeout() throws MetamacException;
+
     String retrieveHelpUrl() throws MetamacException;
 
     String retrieveKafkaQueryGroup() throws MetamacException;
@@ -50,6 +54,8 @@ public interface IndicatorsConfigurationService extends ConfigurationService {
     String retrieveCodelistAnnotationTypePositionUnit() throws MetamacException;
 
     String retrieveCronExpressionCategoryCacheRefresh() throws MetamacException;
+
+    String retrieveCronExpressionJsonStatPolling() throws MetamacException;
 
     String retrieveDefaultGeographicalCodeListUrn() throws MetamacException;
 

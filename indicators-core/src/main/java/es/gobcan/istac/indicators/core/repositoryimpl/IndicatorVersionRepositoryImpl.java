@@ -2,6 +2,7 @@ package es.gobcan.istac.indicators.core.repositoryimpl;
 
 import static es.gobcan.istac.indicators.core.repositoryimpl.util.SqlQueryParameters.DATA_GPE_UUIDS;
 import static es.gobcan.istac.indicators.core.repositoryimpl.util.SqlQueryParameters.INDICATOR_CODE;
+import static es.gobcan.istac.indicators.core.repositoryimpl.util.SqlQueryParameters.PROC_STATUS;
 import static es.gobcan.istac.indicators.core.repositoryimpl.util.SqlQueryParameters.PUBLISHED_STATUS;
 import static es.gobcan.istac.indicators.core.repositoryimpl.util.SqlQueryParameters.SUBJECT_CODE;
 import static es.gobcan.istac.indicators.core.repositoryimpl.util.SqlQueryParameters.UUID;
@@ -43,6 +44,11 @@ public class IndicatorVersionRepositoryImpl extends IndicatorVersionRepositoryBa
         } else {
             return result.get(0);
         }
+    }
+
+    @Override
+    public IndicatorVersion retrieveById(Long id) {
+        return getEntityManager().find(IndicatorVersion.class, id);
     }
 
     @Override
@@ -130,10 +136,12 @@ public class IndicatorVersionRepositoryImpl extends IndicatorVersionRepositoryBa
                 querySql.append("select indV ");
                 querySql.append("from IndicatorVersion as indV ");
                 querySql.append("inner join indV.dataSources as ds ");
-                querySql.append("where ds.queryUuid in (:dataGpeUuids)");
+                querySql.append("where ds.queryUuid in (:dataGpeUuids) ");
+                querySql.append("and indV.procStatus != :procStatus");
 
                 Query query = getEntityManager().createQuery(querySql.toString());
                 query.setParameter(DATA_GPE_UUIDS, sublist);
+                query.setParameter(PROC_STATUS, IndicatorProcStatusEnum.ARCHIVED);
                 return query.getResultList();
             }
         });

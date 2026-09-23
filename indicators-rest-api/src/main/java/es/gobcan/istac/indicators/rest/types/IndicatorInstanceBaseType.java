@@ -4,8 +4,9 @@ import java.io.Serializable;
 import java.util.Map;
 
 import org.codehaus.jackson.annotate.JsonPropertyOrder;
+import org.joda.time.DateTime;
 
-@JsonPropertyOrder({"id", "kind", "selfLink", "parentLink", "title", "conceptDescription"})
+@JsonPropertyOrder({"id", "kind", "selfLink", "parentLink", "lastUpdate", "title", "conceptDescription"})
 public class IndicatorInstanceBaseType implements Serializable {
 
     private static final long   serialVersionUID = -2902494676944136458L;
@@ -15,6 +16,7 @@ public class IndicatorInstanceBaseType implements Serializable {
     private String              selfLink;
     private LinkType            parentLink;
     private String              systemCode;
+    private DateTime            lastUpdate;
 
     private Map<String, String> title;
     private Map<String, String> conceptDescription;
@@ -76,6 +78,14 @@ public class IndicatorInstanceBaseType implements Serializable {
 
     public void setSystemCode(String systemCode) {
         this.systemCode = systemCode;
+    }
+
+    public DateTime getLastUpdate() {
+        return lastUpdate;
+    }
+
+    public void setLastUpdate(DateTime lastUpdate) {
+        this.lastUpdate = lastUpdate;
     }
 
     public MetadataType getMetadata() {

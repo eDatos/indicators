@@ -27,6 +27,7 @@ public class JobsSchedulerListener implements ApplicationListener<ContextRefresh
         if (SCHEDULED_JOBS_APPLICATION_CONTEXT_NAME.equals(event.getApplicationContext().getDisplayName())) {
             logger.debug("Scheduling jobs...");
             schedulingIndicatorsUpdateJob();
+            schedulingJsonStatPollingJob();
             schedulingCategoryCacheRefreshJob();
         }
     }
@@ -34,6 +35,11 @@ public class JobsSchedulerListener implements ApplicationListener<ContextRefresh
     private void schedulingIndicatorsUpdateJob() {
         ServiceContext ctx = new ServiceContext("Metamac", "Tasks", "Metamac");
         taskServiceFacade.scheduleIndicatorsUpdateJob(ctx);
+    }
+
+    private void schedulingJsonStatPollingJob() {
+        ServiceContext ctx = new ServiceContext("Metamac", "Tasks", "Metamac");
+        taskServiceFacade.scheduleJsonStatPollingJob(ctx);
     }
 
     private void schedulingCategoryCacheRefreshJob() {

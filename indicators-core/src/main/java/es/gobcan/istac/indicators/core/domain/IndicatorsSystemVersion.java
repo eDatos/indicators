@@ -8,7 +8,7 @@ import javax.persistence.Table;
  */
 @Entity
 @Table(name = "TB_INDIC_SYSTEMS_VERSIONS")
-public class IndicatorsSystemVersion extends IndicatorsSystemVersionBase implements HasVersionNumber {
+public class IndicatorsSystemVersion extends IndicatorsSystemVersionBase implements HasVersionNumber, HasLastUpdate {
 
     private static final long serialVersionUID = 1L;
 

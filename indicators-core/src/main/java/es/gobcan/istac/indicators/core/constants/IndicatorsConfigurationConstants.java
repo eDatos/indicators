@@ -30,6 +30,10 @@ public class IndicatorsConfigurationConstants extends ConfigurationConstants {
 
     public static final String QUARTZ_EXPRESSION_UPDATE_INDICATORS           = "indicators.update.quartz.expression";
 
+    // JSON-stat download timeouts (ms), used when polling for indicator data updates
+    public static final String JSONSTAT_CONNECT_TIMEOUT                      = "indicators.jsonstat.connect.timeout";
+    public static final String JSONSTAT_READ_TIMEOUT                         = "indicators.jsonstat.read.timeout";
+
     // DSPL
     public static final String DSPL_PROVIDER_NAME                            = "indicators.dspl.provider.name";
     public static final String DSPL_PROVIDER_DESCRIPTION                     = "indicators.dspl.provider.description";
@@ -42,6 +46,9 @@ public class IndicatorsConfigurationConstants extends ConfigurationConstants {
     public static final String CRON_EXPRESSION_FOR_CATEGORY_CACHE_REFRESH    = "indicators.category_cache_refresh.cron_expression";
 
     public static final String CRON_EXPRESSION_GEOGRAPHICAL_VALUES_MIGRATION = "indicators.geographical_values_migration.cron_expression";
+
+    // Emergency JSON-stat polling detection job; ships disabled (see the "never" cron in TB_DATA_CONFIGURATIONS)
+    public static final String CRON_EXPRESSION_JSONSTAT_POLLING              = "indicators.jsonstat_polling.cron_expression";
 
     public static final String ANALYTICS_SCRIPT_URL                          = "metamac.analytics.script.url";
 

@@ -484,6 +484,10 @@
           "description": "[@messageEscape 'api.doc.swagger.definitions.indicatorbase.properties.version' /]",
           "type": "string"
         },
+        "lastUpdate": {
+          "description": "[@messageEscape 'api.doc.swagger.definitions.indicatorbase.properties.lastupdate' /]",
+          "type": "string"
+        },
         "isMainIndicator": {
           "description": "[@messageEscape 'api.doc.swagger.definitions.indicatorbase.properties.mainindicator' /]",
           "type": "boolean"
@@ -539,6 +543,10 @@
           "description": "[@messageEscape 'api.doc.swagger.definitions.indicatorsystem.properties.publicationdate' /]",
           "type": "string"
         },
+        "lastUpdate": {
+          "description": "[@messageEscape 'api.doc.swagger.definitions.indicatorsystem.properties.lastupdate' /]",
+          "type": "string"
+        },
         "selfLink": {
           "description": "[@messageEscape 'api.doc.swagger.definitions.indicatorsystem.properties.selflink' /]",
           "type": "string"
@@ -589,6 +597,10 @@
         },
         "publicationDate": {
           "description": "[@messageEscape 'api.doc.swagger.definitions.indicatorsystembase.properties.publicationdate' /]",
+          "type": "string"
+        },
+        "lastUpdate": {
+          "description": "[@messageEscape 'api.doc.swagger.definitions.indicatorsystembase.properties.lastupdate' /]",
           "type": "string"
         },
         "selfLink": {
@@ -738,6 +750,10 @@
           "description": "[@messageEscape 'api.doc.swagger.definitions.instance.properties.kind' /]",
           "type": "string"
         },
+        "lastUpdate": {
+          "description": "[@messageEscape 'api.doc.swagger.definitions.instance.properties.lastupdate' /]",
+          "type": "string"
+        },
         "parentLink": {
           "$ref": "#/definitions/Link",
           "description": "[@messageEscape 'api.doc.swagger.definitions.instance.properties.parentlink' /]"
@@ -780,6 +796,10 @@
         },
         "kind": {
           "description": "[@messageEscape 'api.doc.swagger.definitions.instancebase.properties.kind' /]",
+          "type": "string"
+        },
+        "lastUpdate": {
+          "description": "[@messageEscape 'api.doc.swagger.definitions.instancebase.properties.lastupdate' /]",
           "type": "string"
         },
         "metadata": {

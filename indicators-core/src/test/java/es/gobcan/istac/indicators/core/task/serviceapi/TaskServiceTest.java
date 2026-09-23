@@ -18,6 +18,16 @@ public class TaskServiceTest implements TaskServiceTestBase {
     }
 
     @Override
+    public void testClaimBatchPopulationLock() throws Exception {
+        // Quartz jobs are not tested (same convention as testPlanifyPopulationIndicatorData above)
+    }
+
+    @Override
+    public void testReleaseBatchPopulationLock() throws Exception {
+        // Quartz jobs are not tested
+    }
+
+    @Override
     public void testProcessPopulationIndicatorDataTask() throws Exception {
         // See tests in IndicatorsDataServicePopulateTest
     }
@@ -69,6 +79,11 @@ public class TaskServiceTest implements TaskServiceTestBase {
 
     @Override
     public void testScheduleIndicatorsUpdateJob() throws Exception {
+        // Quartz jobs are not tested
+    }
+
+    @Override
+    public void testScheduleJsonStatPollingJob() throws Exception {
         // Quartz jobs are not tested
     }
 

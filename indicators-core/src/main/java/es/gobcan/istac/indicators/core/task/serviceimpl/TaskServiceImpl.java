@@ -45,8 +45,10 @@ import es.gobcan.istac.indicators.core.conf.IndicatorsConfigurationService;
 import es.gobcan.istac.indicators.core.domain.Indicator;
 import es.gobcan.istac.indicators.core.enume.domain.TaskStatusTypeEnum;
 import es.gobcan.istac.indicators.core.error.ServiceExceptionType;
+import es.gobcan.istac.indicators.core.error.utils.TranslateExceptionUtils;
 import es.gobcan.istac.indicators.core.job.CategoryCacheRefreshJob;
 import es.gobcan.istac.indicators.core.job.ExportsDsplJob;
+import es.gobcan.istac.indicators.core.job.IndicatorsJsonStatPollingJob;
 import es.gobcan.istac.indicators.core.job.IndicatorsUpdateJob;
 import es.gobcan.istac.indicators.core.job.PopulateIndicatorDataJob;
 import es.gobcan.istac.indicators.core.notices.ServiceNoticeAction;
@@ -105,6 +107,32 @@ public class TaskServiceImpl extends TaskServiceImplBase implements ApplicationL
         return existsPopulateDataTaskInResource(resourceId);
     }
 
+    // Claims the batch population lock for an indicator: a durable Quartz job with no trigger, same
+    // JobKey convention (job_populatedata_<uuid>) as the manual reload, so the 13 existing
+    // checkNotTasksInProgress call sites in IndicatorsServiceImpl protect against the batch job
+    // for free. Pure Quartz/RAMJobStore manipulation, no Hibernate session involved.
+    public synchronized void claimBatchPopulationLock(ServiceContext ctx, String indicatorUuid) throws MetamacException {
+        JobKey jobKey = createJobKeyForPopulationIndicatorData(createTaskNameForPopulationIndicatorData(indicatorUuid));
+        checkSameJobNotExists(ctx, jobKey);
+        JobDetail jobDetail = newJob().ofType(IndicatorsUpdateJob.class).withIdentity(jobKey).storeDurably().build();
+        try {
+            getScheduler().addJob(jobDetail, false);
+        } catch (SchedulerException e) {
+            throw TranslateExceptionUtils.translateMetamacException(ctx,
+                    MetamacExceptionBuilder.builder().withCause(e).withExceptionItems(ServiceExceptionType.TASKS_SCHEDULER_ERROR).withMessageParameters(e.getMessage()).build());
+        }
+    }
+
+    public void releaseBatchPopulationLock(ServiceContext ctx, String indicatorUuid) throws MetamacException {
+        JobKey jobKey = createJobKeyForPopulationIndicatorData(createTaskNameForPopulationIndicatorData(indicatorUuid));
+        try {
+            getScheduler().deleteJob(jobKey);
+        } catch (SchedulerException e) {
+            throw TranslateExceptionUtils.translateMetamacException(ctx,
+                    MetamacExceptionBuilder.builder().withCause(e).withExceptionItems(ServiceExceptionType.TASKS_SCHEDULER_ERROR).withMessageParameters(e.getMessage()).build());
+        }
+    }
+
     @Override
     public synchronized void planifyPopulationIndicatorData(ServiceContext ctx, String indicatorUuid, boolean sendNotifications) throws MetamacException {
         planifyPopulationIndicatorData(ctx, indicatorUuid, ctx.getUserId(), sendNotifications);
@@ -117,7 +145,7 @@ public class TaskServiceImpl extends TaskServiceImplBase implements ApplicationL
         JobKey populationIndicatorDataJobKey = createJobKeyForPopulationIndicatorData(populationIndicatorDataTaskName);
         TriggerKey populationIndicatorDataTriggerKey = createTriggerKeyForPopulationIndicatorData(populationIndicatorDataTaskName);
 
-        checkExistTaskInResource(populationIndicatorDataJobKey);
+        checkSameJobNotExists(ctx, populationIndicatorDataJobKey);
         checkExistsGarbage(populationIndicatorDataTaskName);
 
         JobDetail jobDetail = createPopulateIndicatorDataJob(ctx, indicatorUuid, populationIndicatorDataTaskName, user, populationIndicatorDataJobKey, sendNotifications);
@@ -242,13 +270,32 @@ public class TaskServiceImpl extends TaskServiceImplBase implements ApplicationL
 
             String cronExpr = configurationService.retrieveQuartzExpressionUpdateIndicators();
 
-            CronTrigger trigger = newTrigger().withIdentity("triger_update_indicators", "cron_jobs").withSchedule(CronScheduleBuilder.cronSchedule(cronExpr)).build();
+            CronTrigger trigger = newTrigger().withIdentity("triger_update_indicators", "cron_jobs")
+                    .withSchedule(CronScheduleBuilder.cronSchedule(cronExpr).withMisfireHandlingInstructionDoNothing()).build();
 
             getScheduler().scheduleJob(job, trigger);
 
             logger.info("Job has been planned using cron expression: {}", trigger.getCronExpression());
         } catch (Exception e) {
             logger.error("An unexpected error has occurred scheduling indicators update job", e);
+        }
+    }
+
+    @Override
+    public void scheduleJsonStatPollingJob(ServiceContext ctx) {
+        try {
+            JobDetail job = JobBuilder.newJob(IndicatorsJsonStatPollingJob.class).withIdentity("jsonstat_polling_job", "cron_jobs").build();
+
+            String cronExpr = configurationService.retrieveCronExpressionJsonStatPolling();
+
+            CronTrigger trigger = newTrigger().withIdentity("trigger_jsonstat_polling", "cron_jobs")
+                    .withSchedule(CronScheduleBuilder.cronSchedule(cronExpr).withMisfireHandlingInstructionDoNothing()).build();
+
+            getScheduler().scheduleJob(job, trigger);
+
+            logger.info("JSON-stat polling job has been planned using cron expression: {}", trigger.getCronExpression());
+        } catch (Exception e) {
+            logger.error("An unexpected error has occurred scheduling the JSON-stat polling job", e);
         }
     }
 
@@ -293,24 +340,25 @@ public class TaskServiceImpl extends TaskServiceImplBase implements ApplicationL
         return getTaskRepository().findByCondition(conditions, pageAccess);
     }
 
-    private void checkExistTaskInResource(JobKey jobKey) throws MetamacException {
-        checkSameJobNotExists(jobKey);
-    }
-
     private void checkExistTaskInResource(ServiceContext ctx, JobKey jobKey) throws MetamacException {
-        checkSameJobNotExists(jobKey);
+        checkSameJobNotExists(ctx, jobKey);
 
         checkExistUpdateCategoryCacheResource(ctx);
 
     }
 
-    private void checkSameJobNotExists(JobKey populationIndicatorDataJobKey) throws MetamacException {
+    // ctx is only used to translate the exception message for the session locale (both exceptions
+    // here can reach a live GWT request, e.g. publishIndicator/versioningIndicator racing the batch
+    // job for the same indicator's claim) — see TranslateExceptionUtils.
+    private void checkSameJobNotExists(ServiceContext ctx, JobKey populationIndicatorDataJobKey) throws MetamacException {
         try {
             if (getScheduler().checkExists(populationIndicatorDataJobKey)) {
-                throw MetamacExceptionBuilder.builder().withExceptionItems(ServiceExceptionType.TASKS_ERROR_MAX_CURRENT_JOBS).withLoggedLevel(ExceptionLevelEnum.ERROR).build();
+                throw TranslateExceptionUtils.translateMetamacException(ctx,
+                        MetamacExceptionBuilder.builder().withExceptionItems(ServiceExceptionType.TASKS_ERROR_MAX_CURRENT_JOBS).withLoggedLevel(ExceptionLevelEnum.ERROR).build());
             }
         } catch (SchedulerException e) {
-            throw MetamacExceptionBuilder.builder().withCause(e).withExceptionItems(ServiceExceptionType.TASKS_SCHEDULER_ERROR).withMessageParameters(e.getMessage()).build();
+            throw TranslateExceptionUtils.translateMetamacException(ctx,
+                    MetamacExceptionBuilder.builder().withCause(e).withExceptionItems(ServiceExceptionType.TASKS_SCHEDULER_ERROR).withMessageParameters(e.getMessage()).build());
         }
     }
 
