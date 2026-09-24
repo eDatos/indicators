@@ -290,5 +290,7 @@ CREATE INDEX tb_dataset_dimensiones_source_urn ON tb_dataset_dimensions (source_
 CREATE INDEX idx_tb_external_items_codes_fk_code ON tb_external_items_codes(external_item_fk, code);
 CREATE INDEX idx_tb_external_items_codes_title_fk ON tb_external_items_codes (title_fk);
 CREATE UNIQUE INDEX tb_localised_strings_international_string_fk_locale ON tb_localised_strings (international_string_fk, locale);
+CREATE INDEX idx_tb_attributes_dataset_fk ON tb_attributes (dataset_fk);
+CREATE INDEX idx_tb_attribute_dimensions_attribute_fk ON tb_attribute_dimensions (attribute_fk);
 
     

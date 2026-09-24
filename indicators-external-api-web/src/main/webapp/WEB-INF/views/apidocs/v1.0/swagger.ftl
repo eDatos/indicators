@@ -39,9 +39,38 @@
           "description": "[@messageEscape 'api.doc.swagger.definitions.attribute.properties.code' /]",
           "type": "string"
         },
+        "dimensions": {
+          "$ref": "#/definitions/AttributeDimensions",
+          "description": "[@messageEscape 'api.doc.swagger.definitions.attribute.properties.dimensions' /]"
+        },
         "title": {
           "$ref": "#/definitions/InternationalString",
           "description": "[@messageEscape 'api.doc.swagger.definitions.attribute.properties.title' /]"
+        }
+      }
+    },
+    "AttributeDimension": {
+      "properties": {
+        "dimensionId": {
+          "description": "[@messageEscape 'api.doc.swagger.definitions.attributedimension.properties.dimensionId' /]",
+          "type": "string",
+          "enum": ["GEOGRAPHICAL", "TIME", "MEASURE"]
+        }
+      }
+    },
+    "AttributeDimensions": {
+      "properties": {
+        "dimension": {
+          "description": "[@messageEscape 'api.doc.swagger.definitions.attributedimensions.properties.dimension' /]",
+          "items": {
+            "$ref": "#/definitions/AttributeDimension"
+          },
+          "type": "array"
+        },
+        "total": {
+          "description": "[@messageEscape 'api.doc.swagger.definitions.attributedimensions.properties.total' /]",
+          "format": "int32",
+          "type": "integer"
         }
       }
     },

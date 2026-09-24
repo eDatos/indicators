@@ -9,12 +9,23 @@ import static es.gobcan.istac.indicators.rest.test.utils.IndicatorsRestMocks.moc
 import static es.gobcan.istac.indicators.rest.test.utils.IndicatorsRestMocks.mockDimI18nAttr;
 import static es.gobcan.istac.indicators.rest.test.utils.IndicatorsRestMocks.mockGroupAttr;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.Matchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import org.junit.Test;
@@ -22,7 +33,11 @@ import org.junit.Test;
 import es.gobcan.istac.edatos.dataset.repository.dto.AttributeInstanceDto;
 import es.gobcan.istac.indicators.core.domain.IndicatorVersion;
 import es.gobcan.istac.indicators.core.enume.domain.IndicatorDataDimensionTypeEnum;
+import es.gobcan.istac.indicators.rest.serviceapi.IndicatorsApiService;
+import es.gobcan.istac.indicators.rest.types.AttributeAttachmentLevelEnumType;
 import es.gobcan.istac.indicators.rest.types.InternationalDataAttributeType;
+import es.gobcan.istac.indicators.rest.types.MetadataAttributeDimensionsType;
+import es.gobcan.istac.indicators.rest.types.MetadataAttributeType;
 
 /**
  * Unit tests for the private method {@code buildAttributes}
@@ -162,6 +177,144 @@ public class Do2TypeMapperImplTest {
         assertI18nValueNull(result.get(0).getValue(), 1);
         assertI18nValueNull(result.get(0).getValue(), 2);
         assertAttributeDefault("v3", result.get(0), 3);
+    }
+
+    // =========================================================================
+    // dimensions branch — unit tests for the private method removeAndAttachDimensions
+    // =========================================================================
+
+    @Test
+    public void testAttachedDimensions_dimensionAttribute_setsSingleDimension() throws Exception {
+        IndicatorsApiService apiService = mock(IndicatorsApiService.class);
+        when(apiService.findDatasetAndDimensionAttributeInstances("dataset-1")).thenReturn(Arrays.asList(mockDimAttr("CAMPO_GEO", GEO, "ES70", "val_ES70")));
+
+        Map<String, MetadataAttributeType> metadataAttributes = new LinkedHashMap<String, MetadataAttributeType>();
+        metadataAttributes.put("CAMPO_GEO", metadataAttributeType("CAMPO_GEO", AttributeAttachmentLevelEnumType.DIMENSION));
+
+        invokeRemoveAndAttachDimensions(mapperWithApiService(apiService), metadataAttributes, "dataset-1");
+
+        MetadataAttributeDimensionsType dimensions = metadataAttributes.get("CAMPO_GEO").getDimensions();
+        assertEquals(1, dimensions.getTotal());
+        assertEquals(1, dimensions.getDimension().size());
+        assertEquals(es.gobcan.istac.indicators.rest.types.IndicatorDataDimensionTypeEnum.GEOGRAPHICAL, dimensions.getDimension().get(0).getDimensionId());
+    }
+
+    @Test
+    public void testAttachedDimensions_groupAttribute_ordersCanonically() throws Exception {
+        // insertion order is MEASURE, GEOGRAPHICAL — output must follow the canonical GEOGRAPHICAL->TIME->MEASURE order
+        IndicatorsApiService apiService = mock(IndicatorsApiService.class);
+        when(apiService.findDatasetAndDimensionAttributeInstances("dataset-1"))
+                .thenReturn(Arrays.asList(mockGroupAttr("CAMPO_GROUP", MEASURE, "ABSOLUTE", GEO, "ES70", "v0")));
+
+        Map<String, MetadataAttributeType> metadataAttributes = new LinkedHashMap<String, MetadataAttributeType>();
+        metadataAttributes.put("CAMPO_GROUP", metadataAttributeType("CAMPO_GROUP", AttributeAttachmentLevelEnumType.DIMENSION));
+
+        invokeRemoveAndAttachDimensions(mapperWithApiService(apiService), metadataAttributes, "dataset-1");
+
+        MetadataAttributeDimensionsType dimensions = metadataAttributes.get("CAMPO_GROUP").getDimensions();
+        assertEquals(2, dimensions.getTotal());
+        assertEquals(es.gobcan.istac.indicators.rest.types.IndicatorDataDimensionTypeEnum.GEOGRAPHICAL, dimensions.getDimension().get(0).getDimensionId());
+        assertEquals(es.gobcan.istac.indicators.rest.types.IndicatorDataDimensionTypeEnum.MEASURE, dimensions.getDimension().get(1).getDimensionId());
+    }
+
+    @Test
+    public void testAttachedDimensions_datasetAttribute_leavesDimensionsNull() throws Exception {
+        // DATASET-level instance: has data (a value), but codesByDimension is empty by design — normal shape, not a failure
+        IndicatorsApiService apiService = mock(IndicatorsApiService.class);
+        when(apiService.findDatasetAndDimensionAttributeInstances("dataset-1")).thenReturn(Arrays.asList(mockDatasetAttr("TIPO_PROCESO", "MUNICIPALES")));
+
+        Map<String, MetadataAttributeType> metadataAttributes = new LinkedHashMap<String, MetadataAttributeType>();
+        metadataAttributes.put("TIPO_PROCESO", metadataAttributeType("TIPO_PROCESO", AttributeAttachmentLevelEnumType.DATASET));
+
+        invokeRemoveAndAttachDimensions(mapperWithApiService(apiService), metadataAttributes, "dataset-1");
+
+        assertTrue(metadataAttributes.containsKey("TIPO_PROCESO"));
+        assertNull(metadataAttributes.get("TIPO_PROCESO").getDimensions());
+    }
+
+    @Test
+    public void testAttachedDimensions_datasetAttribute_withNoInstancesAtAll_isNotRemoved() throws Exception {
+        // DATASET-level attribute with NO stored instance at all (e.g. blank value for this indicator) must still be
+        // kept in the catalog — only DIMENSION-level entries are removed when there is no data
+        IndicatorsApiService apiService = mock(IndicatorsApiService.class);
+        when(apiService.findDatasetAndDimensionAttributeInstances("dataset-1")).thenReturn(Collections.<AttributeInstanceDto> emptyList());
+
+        Map<String, MetadataAttributeType> metadataAttributes = new LinkedHashMap<String, MetadataAttributeType>();
+        metadataAttributes.put("TIPO_PROCESO", metadataAttributeType("TIPO_PROCESO", AttributeAttachmentLevelEnumType.DATASET));
+
+        invokeRemoveAndAttachDimensions(mapperWithApiService(apiService), metadataAttributes, "dataset-1");
+
+        assertTrue(metadataAttributes.containsKey("TIPO_PROCESO"));
+        assertNull(metadataAttributes.get("TIPO_PROCESO").getDimensions());
+    }
+
+    @Test
+    public void testAttachedDimensions_dimensionAttribute_withNoInstances_isRemovedFromCatalog() throws Exception {
+        // CAMPO_GEO is declared by the origin as DIMENSION-level, but indicators never stored an instance for it
+        // (unmapped source dimension, or no codes configured for that dimension) — showing it would only mislead a
+        // consumer into looking up data that will never exist, so it must be dropped from the catalog entirely.
+        IndicatorsApiService apiService = mock(IndicatorsApiService.class);
+        when(apiService.findDatasetAndDimensionAttributeInstances("dataset-1")).thenReturn(Collections.<AttributeInstanceDto> emptyList());
+
+        Map<String, MetadataAttributeType> metadataAttributes = new LinkedHashMap<String, MetadataAttributeType>();
+        metadataAttributes.put("CAMPO_GEO", metadataAttributeType("CAMPO_GEO", AttributeAttachmentLevelEnumType.DIMENSION));
+
+        invokeRemoveAndAttachDimensions(mapperWithApiService(apiService), metadataAttributes, "dataset-1");
+
+        assertFalse(metadataAttributes.containsKey("CAMPO_GEO"));
+    }
+
+    @Test
+    public void testAttachedDimensions_unrelatedInstances_areIgnoredAndNotAddedToCatalog() throws Exception {
+        // Instances exist for an attributeId that metadataAttributes never declared (e.g. stale/orphan indicators data) —
+        // must not create a new catalog entry, and must not prevent the declared, data-less CAMPO_GEO from being removed
+        IndicatorsApiService apiService = mock(IndicatorsApiService.class);
+        when(apiService.findDatasetAndDimensionAttributeInstances("dataset-1")).thenReturn(Arrays.asList(mockDimAttr("UNKNOWN_FIELD", GEO, "ES70", "val")));
+
+        Map<String, MetadataAttributeType> metadataAttributes = new LinkedHashMap<String, MetadataAttributeType>();
+        metadataAttributes.put("CAMPO_GEO", metadataAttributeType("CAMPO_GEO", AttributeAttachmentLevelEnumType.DIMENSION));
+
+        invokeRemoveAndAttachDimensions(mapperWithApiService(apiService), metadataAttributes, "dataset-1");
+
+        assertFalse(metadataAttributes.containsKey("CAMPO_GEO"));
+        assertFalse(metadataAttributes.containsKey("UNKNOWN_FIELD"));
+    }
+
+    @Test
+    public void testAttachedDimensions_nullDatasetId_skipsFacadeCall() throws Exception {
+        IndicatorsApiService apiService = mock(IndicatorsApiService.class);
+
+        Map<String, MetadataAttributeType> metadataAttributes = new LinkedHashMap<String, MetadataAttributeType>();
+        metadataAttributes.put("CAMPO_GEO", metadataAttributeType("CAMPO_GEO", AttributeAttachmentLevelEnumType.DIMENSION));
+
+        invokeRemoveAndAttachDimensions(mapperWithApiService(apiService), metadataAttributes, null);
+
+        verify(apiService, never()).findDatasetAndDimensionAttributeInstances(anyString());
+        assertTrue(metadataAttributes.containsKey("CAMPO_GEO"));
+        assertNull(metadataAttributes.get("CAMPO_GEO").getDimensions());
+    }
+
+    private static MetadataAttributeType metadataAttributeType(String code, AttributeAttachmentLevelEnumType attachmentLevel) {
+        MetadataAttributeType metadataAttributeType = new MetadataAttributeType();
+        metadataAttributeType.setCode(code);
+        metadataAttributeType.setAttachmentLevel(attachmentLevel);
+        return metadataAttributeType;
+    }
+
+    private static Do2TypeMapperImpl mapperWithApiService(IndicatorsApiService apiService) throws Exception {
+        Do2TypeMapperImpl mapper = new Do2TypeMapperImpl();
+        Field field = Do2TypeMapperImpl.class.getDeclaredField("indicatorsApiService");
+        field.setAccessible(true);
+        field.set(mapper, apiService);
+        return mapper;
+    }
+
+    private static void invokeRemoveAndAttachDimensions(Do2TypeMapperImpl mapper, Map<String, MetadataAttributeType> metadataAttributes, String datasetId) throws Exception {
+        Method method = Do2TypeMapperImpl.class.getDeclaredMethod(
+                "removeAndAttachDimensions",
+                Map.class, String.class);
+        method.setAccessible(true);
+        method.invoke(mapper, metadataAttributes, datasetId);
     }
 
     // =========================================================================

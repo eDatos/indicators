@@ -249,6 +249,8 @@ Application Indicators {
 	    	IndicatorObservationsExtendedVO findObservationsExtendedByDimensionsInIndicatorPublished(String indicatorUuid, IndicatorsDataFilterVO dataFilter) throws MetamacException;
 	    	"Find Last version Indicator's Extended Observations by dimensions"
 	    	IndicatorObservationsExtendedVO findObservationsExtendedByDimensionsInIndicatorLastVersion(String indicatorUuid, IndicatorsDataFilterVO dataFilter) throws MetamacException;
+	    	"Finds the dataset and dimension level attribute instances of a dataset, used to derive which dimensions an attribute is attached to"
+	    	List<AttributeInstanceDto> findDatasetAndDimensionAttributeInstances(String datasetId) throws MetamacException;
 	    	"Find Published Indicator Instance's Observations by dimensions"
 	    	IndicatorObservationsVO findObservationsInIndicatorInstanceWithPublishedIndicator(String indicatorInstanceUuid, IndicatorsDataFilterVO dataFilter) throws MetamacException;
 	    	"Find Last version Indicator Instance's Observations by dimensions"
