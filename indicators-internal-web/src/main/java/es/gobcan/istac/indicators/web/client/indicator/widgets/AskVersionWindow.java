@@ -6,10 +6,10 @@ import org.siemac.metamac.core.common.enume.domain.VersionTypeEnum;
 import org.siemac.metamac.web.common.client.MetamacWebCommon;
 import org.siemac.metamac.web.common.client.widgets.CustomWindow;
 import org.siemac.metamac.web.common.client.widgets.form.CustomDynamicForm;
+import org.siemac.metamac.web.common.client.widgets.form.fields.I18nSelectItem;
 
 import com.smartgwt.client.types.Alignment;
 import com.smartgwt.client.widgets.form.fields.ButtonItem;
-import com.smartgwt.client.widgets.form.fields.SelectItem;
 import com.smartgwt.client.widgets.form.fields.events.HasClickHandlers;
 
 import es.gobcan.istac.indicators.web.client.utils.CommonUtils;
@@ -26,9 +26,9 @@ public class AskVersionWindow extends CustomWindow {
         setHeight(110);
         setWidth(330);
 
-        SelectItem versionItem = new SelectItem(FIELD_VERSION, getConstants().indicDetailVersion());
+        I18nSelectItem versionItem = new I18nSelectItem(FIELD_VERSION, getConstants().indicDetailVersion(), VersionTypeEnum.values(), CommonUtils.VERSION_TYPE_ENUM_PREFIX, false);
         versionItem.setRequired(true);
-        versionItem.setValueMap(CommonUtils.getVersionTypeValueMap());
+        versionItem.setAllowEmptyValue(true);
 
         ButtonItem saveItem = new ButtonItem(FIELD_SAVE, MetamacWebCommon.getConstants().actionSave());
         saveItem.setColSpan(2);

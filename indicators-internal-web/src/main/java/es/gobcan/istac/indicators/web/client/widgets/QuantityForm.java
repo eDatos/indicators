@@ -11,6 +11,7 @@ import org.siemac.metamac.web.common.client.widgets.form.fields.CustomCheckboxIt
 import org.siemac.metamac.web.common.client.widgets.form.fields.CustomIntegerItem;
 import org.siemac.metamac.web.common.client.widgets.form.fields.CustomSelectItem;
 import org.siemac.metamac.web.common.client.widgets.form.fields.CustomTextItem;
+import org.siemac.metamac.web.common.client.widgets.form.fields.I18nSelectItem;
 import org.siemac.metamac.web.common.client.widgets.form.fields.MultiLanguageTextItem;
 import org.siemac.metamac.web.common.client.widgets.form.fields.RequiredTextItem;
 import org.siemac.metamac.web.common.client.widgets.form.fields.SearchViewTextItem;
@@ -35,6 +36,7 @@ import es.gobcan.istac.indicators.core.dto.UnitMultiplierDto;
 import es.gobcan.istac.indicators.core.enume.domain.IndicatorProcStatusEnum;
 import es.gobcan.istac.indicators.core.enume.domain.QuantityTypeEnum;
 import es.gobcan.istac.indicators.web.client.IndicatorsValues;
+import es.gobcan.istac.indicators.web.client.enums.QuantityIndexBaseTypeEnum;
 import es.gobcan.istac.indicators.web.client.indicator.presenter.IndicatorUiHandler;
 import es.gobcan.istac.indicators.web.client.model.ds.IndicatorDS;
 import es.gobcan.istac.indicators.web.client.utils.CommonUtils;
@@ -52,8 +54,8 @@ public class QuantityForm extends BaseQuantityForm {
     public QuantityForm(String groupTitle) {
         super(groupTitle);
 
-        CustomSelectItem type = new CustomSelectItem(IndicatorDS.QUANTITY_TYPE, getConstants().indicQuantityType());
-        type.setValueMap(CommonUtils.getQuantityTypeValueMap());
+        I18nSelectItem type = new I18nSelectItem(IndicatorDS.QUANTITY_TYPE, getConstants().indicQuantityType(), QuantityTypeEnum.values(), CommonUtils.QUANTITY_TYPE_ENUM_PREFIX);
+        type.setAllowEmptyValue(true);
         type.addChangedHandler(new ChangedHandler() {
 
             @Override
@@ -110,9 +112,8 @@ public class QuantityForm extends BaseQuantityForm {
         baseValue.setRequired(true);
         baseValue.setShowIfCondition(getBaseValueIfFunction());
 
-        CustomSelectItem indexBaseType = new CustomSelectItem(IndicatorDS.QUANTITY_INDEX_BASE_TYPE, getConstants().indicQuantityIndexMetadata());
+        I18nSelectItem indexBaseType = new I18nSelectItem(IndicatorDS.QUANTITY_INDEX_BASE_TYPE, getConstants().indicQuantityIndexMetadata(), QuantityIndexBaseTypeEnum.values(), CommonUtils.QUANTITY_INDEX_BASE_TYPE_ENUM_PREFIX);
         indexBaseType.setRequired(true);
-        indexBaseType.setValueMap(getQuantityIndexBaseTypeValueMap());
         indexBaseType.setShowIfCondition(getIndexBaseTypeIfFunction());
         indexBaseType.addChangedHandler(new ChangedHandler() {
 

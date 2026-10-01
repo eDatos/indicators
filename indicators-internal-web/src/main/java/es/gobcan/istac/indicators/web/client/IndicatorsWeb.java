@@ -24,7 +24,6 @@ public class IndicatorsWeb extends MetamacSecurityEntryPoint {
 
     private static MetamacPrincipal          principal;
     private static IndicatorsWebMessages     messages;
-    private static IndicatorsWebCoreMessages coreMessages;
     private static IndicatorsWebConstants    constants;
 
     private final IndicatorsWebGinjector     ginjector        = GWT.create(IndicatorsWebGinjector.class);
@@ -87,13 +86,6 @@ public class IndicatorsWeb extends MetamacSecurityEntryPoint {
     @Override
     protected String getBundleName() {
         return "messages-indicators-internal-web";
-    }
-
-    public static IndicatorsWebCoreMessages getCoreMessages() {
-        if (coreMessages == null) {
-            coreMessages = GWT.create(IndicatorsWebCoreMessages.class);
-        }
-        return coreMessages;
     }
 
     public static IndicatorsWebMessages getMessages() {

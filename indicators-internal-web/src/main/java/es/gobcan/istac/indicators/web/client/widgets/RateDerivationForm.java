@@ -1,7 +1,6 @@
 package es.gobcan.istac.indicators.web.client.widgets;
 
 import static es.gobcan.istac.indicators.web.client.IndicatorsWeb.getConstants;
-import static es.gobcan.istac.indicators.web.client.IndicatorsWeb.getCoreMessages;
 import static es.gobcan.istac.indicators.web.client.IndicatorsWeb.getMessages;
 
 import java.util.LinkedHashMap;
@@ -9,9 +8,11 @@ import java.util.List;
 
 import org.siemac.metamac.core.common.util.shared.StringUtils;
 import org.siemac.metamac.web.common.client.MetamacWebCommon;
+import org.siemac.metamac.web.common.client.utils.I18nMessages;
 import org.siemac.metamac.web.common.client.widgets.form.fields.CustomIntegerItem;
 import org.siemac.metamac.web.common.client.widgets.form.fields.CustomTextItem;
 import org.siemac.metamac.web.common.client.widgets.form.fields.MultiLanguageTextItem;
+import org.siemac.metamac.web.common.client.widgets.form.fields.I18nSelectItem;
 import org.siemac.metamac.web.common.client.widgets.form.fields.RequiredSelectItem;
 import org.siemac.metamac.web.common.client.widgets.form.fields.RequiredTextItem;
 import org.siemac.metamac.web.common.client.widgets.form.fields.SearchViewTextItem;
@@ -159,8 +160,9 @@ public class RateDerivationForm extends BaseRateDerivationForm {
 
         // Rounding
 
-        RequiredSelectItem rounding = new RequiredSelectItem(DataSourceDS.RATE_DERIVATION_ROUNDING, getConstants().datasourceRounding());
-        rounding.setValueMap(CommonUtils.getRateDerivationRoundingValueMap());
+        I18nSelectItem rounding = new I18nSelectItem(DataSourceDS.RATE_DERIVATION_ROUNDING, getConstants().datasourceRounding(), RateDerivationRoundingEnum.values(), CommonUtils.RATE_DERIVATION_ROUNDING_ENUM_PREFIX);
+        rounding.setRequired(true);
+        rounding.setAllowEmptyValue(true);
         rounding.setShowIfCondition(getFormItemShowIfApplicable());
 
         // QUANTITY
@@ -247,7 +249,7 @@ public class RateDerivationForm extends BaseRateDerivationForm {
             methodType = NOT_APPLICABLE;
         }
 
-        setValue(DataSourceDS.RATE_DERIVATION_METHOD_TYPE_VIEW, getCoreMessages().getString(getCoreMessages().rateDerivationMethodTypeEnum() + methodType));
+        setValue(DataSourceDS.RATE_DERIVATION_METHOD_TYPE_VIEW, I18nMessages.get(CommonUtils.RATE_DERIVATION_METHOD_TYPE_ENUM_PREFIX + methodType, methodType));
         setValue(DataSourceDS.RATE_DERIVATION_METHOD_TYPE, methodType);
         setValue(DataSourceDS.RATE_DERIVATION_ROUNDING, rateDerivationDto.getRounding() != null ? rateDerivationDto.getRounding().toString() : RateDerivationRoundingEnum.UPWARD.toString());
 
@@ -258,7 +260,7 @@ public class RateDerivationForm extends BaseRateDerivationForm {
         QuantityDto quantityDto = rateDerivationDto.getQuantity();
 
         setValue(IndicatorDS.QUANTITY_TYPE, quantityType.toString());
-        setValue(IndicatorDS.QUANTITY_TYPE_TEXT, getCoreMessages().getString(getCoreMessages().quantityTypeEnum() + quantityType.toString()));
+        setValue(IndicatorDS.QUANTITY_TYPE_TEXT, CommonUtils.getEditionLocaleEnumName(CommonUtils.QUANTITY_TYPE_ENUM_PREFIX, quantityType));
         setValue(IndicatorDS.QUANTITY_UNIT, quantityDto.getUnit());
 
         if (quantityDto.getUnitMultiplier() != null) {
@@ -321,11 +323,11 @@ public class RateDerivationForm extends BaseRateDerivationForm {
         clearValues();
 
         this.rateDerivationDto = new RateDerivationDto();
-        setValue(DataSourceDS.RATE_DERIVATION_METHOD_TYPE_VIEW, getCoreMessages().rateDerivationMethodTypeEnumNOT_APPLICABLE());
+        setValue(DataSourceDS.RATE_DERIVATION_METHOD_TYPE_VIEW, I18nMessages.get(CommonUtils.RATE_DERIVATION_METHOD_TYPE_ENUM_PREFIX + NOT_APPLICABLE, NOT_APPLICABLE));
         setValue(DataSourceDS.RATE_DERIVATION_METHOD_TYPE, NOT_APPLICABLE);
 
         setValue(IndicatorDS.QUANTITY_TYPE, quantityType.toString());
-        setValue(IndicatorDS.QUANTITY_TYPE_TEXT, getCoreMessages().getString(getCoreMessages().quantityTypeEnum() + quantityType.toString()));
+        setValue(IndicatorDS.QUANTITY_TYPE_TEXT, CommonUtils.getEditionLocaleEnumName(CommonUtils.QUANTITY_TYPE_ENUM_PREFIX, quantityType));
     }
 
     public RateDerivationDto getValue() {

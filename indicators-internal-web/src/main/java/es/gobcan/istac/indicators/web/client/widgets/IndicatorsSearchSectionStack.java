@@ -12,6 +12,7 @@ import org.siemac.metamac.web.common.client.utils.FormItemUtils;
 import org.siemac.metamac.web.common.client.widgets.BaseAdvancedSearchSectionStack;
 import org.siemac.metamac.web.common.client.widgets.form.GroupDynamicForm;
 import org.siemac.metamac.web.common.client.widgets.form.fields.CustomButtonItem;
+import org.siemac.metamac.web.common.client.widgets.form.fields.I18nSelectItem;
 
 import com.smartgwt.client.widgets.form.DynamicForm;
 import com.smartgwt.client.widgets.form.FormItemIfFunction;
@@ -22,6 +23,7 @@ import com.smartgwt.client.widgets.form.fields.events.ClickEvent;
 import com.smartgwt.client.widgets.form.fields.events.ClickHandler;
 
 import es.gobcan.istac.indicators.core.criteria.IndicatorCriteriaOrderEnum;
+import es.gobcan.istac.indicators.core.enume.domain.IndicatorProcStatusEnum;
 import es.gobcan.istac.indicators.web.client.indicator.presenter.IndicatorListUiHandler;
 import es.gobcan.istac.indicators.web.client.model.ds.IndicatorDS;
 import es.gobcan.istac.indicators.web.client.utils.ClientCriteriaUtils;
@@ -46,10 +48,10 @@ public class IndicatorsSearchSectionStack extends BaseAdvancedSearchSectionStack
 
         TextItem title = new TextItem(IndicatorDS.TITLE, getConstants().indicDetailTitle());
         categoryElementSelectItem = new CategoryElementSelectItem(advancedSearchForm, true, null);
-        SelectItem productionVersionProcStatus = new SelectItem(IndicatorDS.PROC_STATUS, getConstants().indicatorProductionEnvironmentProcStatus());
-        productionVersionProcStatus.setValueMap(CommonUtils.getProcStatusValueMap());
-        SelectItem diffusionVersionProcStatus = new SelectItem(IndicatorDS.PROC_STATUS_DIFF, getConstants().indicatorDiffusionEnvironmentProcStatus());
-        diffusionVersionProcStatus.setValueMap(CommonUtils.getProcStatusValueMap());
+        I18nSelectItem productionVersionProcStatus = new I18nSelectItem(IndicatorDS.PROC_STATUS, getConstants().indicatorProductionEnvironmentProcStatus(), IndicatorProcStatusEnum.values(), CommonUtils.INDICATOR_PROC_STATUS_ENUM_PREFIX, false);
+        productionVersionProcStatus.setAllowEmptyValue(true);
+        I18nSelectItem diffusionVersionProcStatus = new I18nSelectItem(IndicatorDS.PROC_STATUS_DIFF, getConstants().indicatorDiffusionEnvironmentProcStatus(), IndicatorProcStatusEnum.values(), CommonUtils.INDICATOR_PROC_STATUS_ENUM_PREFIX, false);
+        diffusionVersionProcStatus.setAllowEmptyValue(true);
 
         SelectItem orderBy = new SelectItem(IndicatorDS.ORDER_BY, getConstants().orderBy());
         orderBy.setValueMap(CommonUtils.getIndicatorOrderValueMap());

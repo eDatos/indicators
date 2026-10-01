@@ -18,6 +18,7 @@ import org.siemac.metamac.web.common.client.widgets.StatOperationsSearchExternal
 import org.siemac.metamac.web.common.client.widgets.form.GroupDynamicForm;
 import org.siemac.metamac.web.common.client.widgets.form.fields.CustomSelectItem;
 import org.siemac.metamac.web.common.client.widgets.form.fields.CustomTextItem;
+import org.siemac.metamac.web.common.client.widgets.form.fields.I18nSelectItem;
 import org.siemac.metamac.web.common.client.widgets.form.fields.MultiLanguageTextItem;
 import org.siemac.metamac.web.common.client.widgets.form.fields.RequiredSelectItem;
 import org.siemac.metamac.web.common.client.widgets.form.fields.RequiredTextItem;
@@ -622,8 +623,8 @@ public class DataSourcePanel extends VLayout {
         });
 
         // Search tipe of metamac(query or dataset)
-        RequiredSelectItem metamacSelectType = new RequiredSelectItem(DataSourceDS.METAMAC_TYPE, getConstants().metamacSelectType());
-        metamacSelectType.setValueMap(CommonUtils.getMetamacSelectionTypeMap());
+        I18nSelectItem metamacSelectType = new I18nSelectItem(DataSourceDS.METAMAC_TYPE, getConstants().metamacSelectType(), MetamacSelectionEnum.values(), CommonUtils.METAMAC_SELECTION_ENUM_PREFIX);
+        metamacSelectType.setRequired(true);
         metamacSelectType.addChangedHandler(new ChangedHandler() {
 
             @Override
