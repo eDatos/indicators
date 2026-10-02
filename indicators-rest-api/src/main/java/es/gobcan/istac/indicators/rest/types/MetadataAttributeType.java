@@ -5,7 +5,7 @@ import java.util.Map;
 
 import org.codehaus.jackson.annotate.JsonPropertyOrder;
 
-@JsonPropertyOrder({"code", "title", "attachmentLevel"})
+@JsonPropertyOrder({"code", "title", "attachmentLevel", "dimensions"})
 public class MetadataAttributeType implements Serializable {
 
     private static final long                serialVersionUID = 7916356957929853567L;
@@ -13,6 +13,7 @@ public class MetadataAttributeType implements Serializable {
     private String                           code             = null;
     private Map<String, String>              title            = null;
     private AttributeAttachmentLevelEnumType attachmentLevel  = null;
+    private MetadataAttributeDimensionsType  dimensions       = null;
 
     public String getCode() {
         return code;
@@ -36,6 +37,14 @@ public class MetadataAttributeType implements Serializable {
 
     public void setAttachmentLevel(AttributeAttachmentLevelEnumType attachmentLevel) {
         this.attachmentLevel = attachmentLevel;
+    }
+
+    public MetadataAttributeDimensionsType getDimensions() {
+        return dimensions;
+    }
+
+    public void setDimensions(MetadataAttributeDimensionsType dimensions) {
+        this.dimensions = dimensions;
     }
 
 }

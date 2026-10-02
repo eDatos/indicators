@@ -5,6 +5,7 @@ import java.util.List;
 import org.siemac.metamac.core.common.exception.MetamacException;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import es.gobcan.istac.edatos.dataset.repository.dto.AttributeInstanceDto;
 import es.gobcan.istac.indicators.core.domain.DataSource;
 import es.gobcan.istac.indicators.core.domain.GeographicalGranularity;
 import es.gobcan.istac.indicators.core.domain.GeographicalValue;
@@ -90,5 +91,10 @@ public abstract class IndicatorsApiServiceBaseImpl implements IndicatorsApiServi
     @Override
     public List<TimeValue> retrieveTimeValuesInIndicatorVersion(IndicatorVersion indicatorVersion) throws MetamacException {
         return indicatorsCoverageService.retrieveTimeValuesInIndicatorVersion(IndicatorsRestConstants.SERVICE_CONTEXT, indicatorVersion);
+    }
+
+    @Override
+    public List<AttributeInstanceDto> findDatasetAndDimensionAttributeInstances(String datasetId) throws MetamacException {
+        return indicatorsDataService.findDatasetAndDimensionAttributeInstances(IndicatorsRestConstants.SERVICE_CONTEXT, datasetId);
     }
 }

@@ -71,6 +71,16 @@ public class IndicatorsConfigurationServiceImpl extends ConfigurationServiceImpl
     }
 
     @Override
+    public String retrieveJsonStatConnectTimeout() throws MetamacException {
+        return retrieveProperty(IndicatorsConfigurationConstants.JSONSTAT_CONNECT_TIMEOUT);
+    }
+
+    @Override
+    public String retrieveJsonStatReadTimeout() throws MetamacException {
+        return retrieveProperty(IndicatorsConfigurationConstants.JSONSTAT_READ_TIMEOUT);
+    }
+
+    @Override
     public String retrieveHelpUrl() throws MetamacException {
         return retrieveProperty(IndicatorsConfigurationConstants.HELP_URL);
     }
@@ -129,6 +139,11 @@ public class IndicatorsConfigurationServiceImpl extends ConfigurationServiceImpl
     @Override
     public String retrieveCronExpressionCategoryCacheRefresh() throws MetamacException {
         return retrieveProperty(IndicatorsConfigurationConstants.CRON_EXPRESSION_FOR_CATEGORY_CACHE_REFRESH);
+    }
+
+    @Override
+    public String retrieveCronExpressionJsonStatPolling() throws MetamacException {
+        return retrieveProperty(IndicatorsConfigurationConstants.CRON_EXPRESSION_JSONSTAT_POLLING);
     }
 
     @Override

@@ -103,6 +103,8 @@ public class Do2DtoMapperImpl extends CommonDo2DtoMapperImpl implements Do2DtoMa
         target.setPublicationUser(source.getPublicationUser());
         target.setArchiveDate(dateDoToDto(source.getArchiveDate()));
         target.setArchiveUser(source.getArchiveUser());
+        target.setLastUpdate(dateDoToDto(source.getLastUpdate()));
+        target.setLastUpdateBy(source.getLastUpdateBy());
 
         target.setCreatedBy(source.getCreatedBy());
         target.setCreatedDate(dateDoToDto(source.getCreatedDate()));
@@ -240,6 +242,8 @@ public class Do2DtoMapperImpl extends CommonDo2DtoMapperImpl implements Do2DtoMa
         target.setPublicationFailedUser(source.getPublicationFailedUser());
         target.setArchiveDate(dateDoToDto(source.getArchiveDate()));
         target.setArchiveUser(source.getArchiveUser());
+        target.setLastUpdate(dateDoToDto(source.getLastUpdate()));
+        target.setLastUpdateBy(source.getLastUpdateBy());
 
         target.setCreatedBy(source.getCreatedBy());
         target.setCreatedDate(dateDoToDto(source.getCreatedDate()));

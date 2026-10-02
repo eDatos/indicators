@@ -210,6 +210,14 @@ Application Indicators {
 	    	planifyExportsDsplJob(String indicatorUuid, String code, boolean mergeTimeGranularities, boolean isOperational) throws MetamacException;
 	    	"Populates a given indicator version data"
 	    	@Indicator populateIndicatorVersionData(String indicatorUuid, String indicatorVersionNumber) throws MetamacException;
+	    	"Populates a given indicator version data by its own stable id, immune to versionNumber changing mid-batch"
+	    	@Indicator populateIndicatorVersionDataById(Long indicatorVersionId) throws MetamacException;
+	    	"Finds all indicator versions marked as needing a data update"
+	    	List<@IndicatorVersion> findIndicatorsVersionNeedsUpdate() throws MetamacException;
+	    	"Registers a population failure for an indicator version in its own transaction"
+	    	@IndicatorVersion registerIndicatorPopulationFailure(Long indicatorVersionId) throws MetamacException;
+	    	"Clears needsUpdate and the failure counters of an archived indicator version found pending in the batch queue"
+	    	clearNeedsUpdateForArchivedVersion(Long indicatorVersionId) throws MetamacException;
 	    	"Deletes a given indicator data"
 	    	deleteIndicatorVersionData(String indicatorUuid, String indicatorVersionNumber) throws MetamacException;
 	    	"Delete a dataset reposotory"
@@ -220,7 +228,7 @@ Application Indicators {
 	    	"Updates data for all published JSON-stat indicators"
 	    	List<@IndicatorVersion> updateIndicatorsDataFromJsonStat() throws MetamacException;
 	    	"Updates data for all published indicators"
-            List<@IndicatorVersion> updateIndicatorsDataFromMetamac(org.apache.avro.specific.SpecificRecordBase message) throws MetamacException;  	
+            List<@IndicatorVersion> updateIndicatorsDataFromMetamac(org.apache.avro.specific.SpecificRecordBase message) throws MetamacException;
             "Updates data for all published external data sources indicators"
             List<@IndicatorVersion> updateIndicatorsDataFromExternalDataSource(org.apache.avro.specific.SpecificRecordBase message) throws MetamacException;  	
 	    	"Create a dataset repository definition"
@@ -241,6 +249,8 @@ Application Indicators {
 	    	IndicatorObservationsExtendedVO findObservationsExtendedByDimensionsInIndicatorPublished(String indicatorUuid, IndicatorsDataFilterVO dataFilter) throws MetamacException;
 	    	"Find Last version Indicator's Extended Observations by dimensions"
 	    	IndicatorObservationsExtendedVO findObservationsExtendedByDimensionsInIndicatorLastVersion(String indicatorUuid, IndicatorsDataFilterVO dataFilter) throws MetamacException;
+	    	"Finds the dataset and dimension level attribute instances of a dataset, used to derive which dimensions an attribute is attached to"
+	    	List<AttributeInstanceDto> findDatasetAndDimensionAttributeInstances(String datasetId) throws MetamacException;
 	    	"Find Published Indicator Instance's Observations by dimensions"
 	    	IndicatorObservationsVO findObservationsInIndicatorInstanceWithPublishedIndicator(String indicatorInstanceUuid, IndicatorsDataFilterVO dataFilter) throws MetamacException;
 	    	"Find Last version Indicator Instance's Observations by dimensions"
@@ -376,7 +386,7 @@ Application Indicators {
     		> @IndicatorsService
     		> @IndicatorsDataService
     		> @IndicatorsCoverageService
-	    	
+
 	    	// INDICATORS SYSTEMS
 	    	"Creates an indicators system"
 	    	@IndicatorsSystemDto createIndicatorsSystem(@IndicatorsSystemDto indicatorsSystemDto) throws MetamacException;
@@ -526,12 +536,22 @@ Application Indicators {
 	    	"Exports DSPL"
 	    	planifyExportsDsplJob(String indicatorUuid, String code, boolean mergeTimeGranularities, boolean isOperational) throws MetamacException;
 	    	"Update indicators data JSON-stat"
-            List<@IndicatorVersion> updateIndicatorsDataFromJsonStat() throws MetamacException;  
+            List<@IndicatorVersion> updateIndicatorsDataFromJsonStat() throws MetamacException;
 	    	"Update indicators data METAMAC"
 	    	List<@IndicatorVersion> updateIndicatorsDataFromMetamac(org.apache.avro.specific.SpecificRecordBase message) throws MetamacException;   
 	    	"Update indicators data jsonStat"
-	    	List<@IndicatorVersion> updateIndicatorsDataFromExternalDataSource(org.apache.avro.specific.SpecificRecordBase message) throws MetamacException;    
-	    	
+	    	List<@IndicatorVersion> updateIndicatorsDataFromExternalDataSource(org.apache.avro.specific.SpecificRecordBase message) throws MetamacException;
+	    	"Populates a given indicator version data. One facade call = one transaction - used by IndicatorsUpdateJob's per-indicator loop"
+	    	@Indicator populateIndicatorVersionData(String indicatorUuid, String indicatorVersionNumber) throws MetamacException;
+	    	"Populates a given indicator version data by its own stable id, immune to versionNumber changing mid-batch"
+	    	@Indicator populateIndicatorVersionDataById(Long indicatorVersionId) throws MetamacException;
+	    	"Finds all indicator versions marked as needing a data update"
+	    	List<@IndicatorVersion> findIndicatorsVersionNeedsUpdate() throws MetamacException;
+	    	"Registers a population failure for an indicator version in its own transaction (the populate's transaction already rolled back)"
+	    	@IndicatorVersion registerIndicatorPopulationFailure(Long indicatorVersionId) throws MetamacException;
+	    	"Clears needsUpdate and the failure counters of an archived indicator version found pending in the batch queue"
+	    	clearNeedsUpdateForArchivedVersion(Long indicatorVersionId) throws MetamacException;
+
 	    	// UNITS MULTIPLIERS
 	    	"Retrieves all units multipliers"
 	    	List<@UnitMultiplierDto> retrieveUnitsMultipliers() throws MetamacException;
@@ -648,6 +668,10 @@ Application Indicators {
             
            	"Last update to optimistic locking"
 			DateTimeTZ updateDate nullable;
+			"Date when the system data or metadata was last updated (business date, not audit)"
+			DateTimeTZ lastUpdate nullable;
+			"User who last updated the system data or metadata"
+			String lastUpdateBy nullable;
 
 			// Relations
 			"Indicator system"
@@ -665,6 +689,7 @@ Application Indicators {
             	@IndicatorsSystemVersion retrieveIndicatorsSystemVersion(String uuid, String versionNumber);
             	findByCondition(PagingParameter pagingParameter);
             	List<@IndicatorsSystemVersion> retrieveIndicatorsSystemPublishedForIndicator(String indicatorUuid) throws MetamacException;
+            	@IndicatorsSystemVersion retrieveById(Long id);
 			}
 		} 
 			    
@@ -876,7 +901,17 @@ Application Indicators {
 			DateTimeTZ updateDate nullable;
 			"Date when the indicator was populated for the last time"
 			DateTimeTZ lastPopulateDate nullable;
-					
+			"Date when the indicator data or metadata was last updated (business date, not audit)"
+			DateTimeTZ lastUpdate nullable;
+			"User who last updated the indicator data or metadata"
+			String lastUpdateBy nullable;
+			"Number of consecutive population failures"
+			Integer consecutivePopulationFailures not nullable;
+			"Date of the first population failure in the current failure streak"
+			DateTimeTZ firstPopulationFailureDate nullable;
+			"Date of the last population failure"
+			DateTimeTZ lastPopulationFailureDate nullable;
+
 			// Relations
 			"Last value cache"
 			- Set<@IndicatorVersionLastValueCache> lastValuesCache cascade="delete-orphan" fetch="lazy" inverse <-> indicatorVersion;
@@ -903,6 +938,7 @@ Application Indicators {
             	protected List<@IndicatorVersion> findByQuery;
             	protected List<@IndicatorVersion> findByQuery(String query, Map<String, Object> parameters, int maxResult);
             	@IndicatorVersion retrieveIndicatorVersion(String uuid, String versionNumber);
+            	@IndicatorVersion retrieveById(Long id);
             	@IndicatorVersion findPublishedIndicatorVersionByCode(String indicatorCode);
             	findByCondition(PagingParameter pagingParameter);
             	@IndicatorVersion findOneIndicatorVersionLinkedToIndicator(String indicatorUuid);
@@ -1406,7 +1442,14 @@ Application Indicators {
     		createPopulateIndicatorDataSuccessBackgroundNotification(String user, String indicatorUuid);
     		"Send error notification for de populate indicator data job"
     		createPopulateIndicatorDataErrorBackgroundNotification(String user, String indicatorUuid, MetamacException metamacException);
-    		
+
+    		"Check if exists any kind of job task in the @param resourceId"
+    		boolean existsTaskForResource(String resourceId) throws MetamacException;
+    		"Claims the batch population lock for an indicator (durable Quartz job, no trigger - used by IndicatorsUpdateJob and by publish/versioning to keep them out of each other's way)"
+    		claimBatchPopulationLock(String indicatorUuid) throws MetamacException;
+    		"Releases the batch population lock claimed for an indicator"
+    		releaseBatchPopulationLock(String indicatorUuid) throws MetamacException;
+
 	    	"Perform the exports dspl task"
 	    	executeExportDSPLTask(String jobKey, String indicatorUuid, String code, boolean mergeTimeGranularities, boolean isOperational) throws MetamacException;
 	    	
@@ -1415,7 +1458,10 @@ Application Indicators {
     		
     		"Schedule database dataset polling job"
 			scheduleIndicatorsUpdateJob();
-			
+
+			"Schedule the emergency JSON-stat polling detection job"
+			scheduleJsonStatPollingJob();
+
 			"Schedule category element refresh job"
 			scheduleCategoryCacheRefreshAutomaticJob();	
 			"execute category element refresh job manually from indicators app"
@@ -1436,6 +1482,10 @@ Application Indicators {
     		
 			"Check if exists any kind of job task in the @param resourceId"
     		boolean existsTaskForResource(String resourceId) throws MetamacException;
+    		"Claims the batch population lock for an indicator (durable Quartz job, no trigger - used by IndicatorsUpdateJob and by publish/versioning to keep them out of each other's way)"
+    		claimBatchPopulationLock(String indicatorUuid) throws MetamacException;
+    		"Releases the batch population lock claimed for an indicator"
+    		releaseBatchPopulationLock(String indicatorUuid) throws MetamacException;
     		"Plannify a scheduled task to populate indicator's data"
     		planifyPopulationIndicatorData(String indicatorUuid, boolean sendNotifications) throws MetamacException;
 	    	"Exports DSPL"
@@ -1463,7 +1513,10 @@ Application Indicators {
 			markTaskAsFailed(String jobKey, MetamacException metamacException) throws MetamacException;
 			
 			scheduleIndicatorsUpdateJob();
-			
+
+			"Schedule the emergency JSON-stat polling detection job"
+			scheduleJsonStatPollingJob();
+
 			"Schedule category element refresh job manually from indicators app"
 			scheduleCategoryCacheRefreshManualJob() throws MetamacException;
 			"Schedule category element refresh job automatically with cron expression"
@@ -1593,6 +1646,10 @@ Application Indicators {
 			String diffusionValidationUser;
 			"Date when the indicators system was published"
 			JAVADATE publicationDate;
+			"Date when the system data or metadata was last updated"
+			JAVADATE lastUpdate;
+			"User who last updated the system data or metadata"
+			String lastUpdateBy;
 			"User who published"
 			String publicationUser;
 			"Date when the indicators system was archived"
@@ -1708,12 +1765,16 @@ Application Indicators {
 			String publicationFailedUser;
 			"Date when the indicator was published"
 			JAVADATE publicationDate;
+			"Date when the indicator data or metadata was last updated"
+			JAVADATE lastUpdate;
+			"User who last updated the indicator data or metadata"
+			String lastUpdateBy;
 			"User who published"
 			String publicationUser;
 			"Date when the indicators system was archived"
 			JAVADATE archiveDate;
 			"User who archived"
-			String archiveUser; 
+			String archiveUser;
 			"Version to optimistic locking"
 			Long versionOptimisticLocking;
 			
