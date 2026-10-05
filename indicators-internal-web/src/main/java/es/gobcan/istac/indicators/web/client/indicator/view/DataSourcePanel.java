@@ -415,15 +415,15 @@ public class DataSourcePanel extends VLayout {
             // If not, set OBS_VALUE value map
             ((SelectItem) dataEditionForm.getItem(DataSourceDS.ABSOLUTE_METHOD)).setValueMap(CommonUtils.getObsValueLValueMap());
 
-            interperiodPuntualRateEditionForm.setValue(DataSourceDS.RATE_DERIVATION_METHOD_LOAD_VIEW, getConstants().dataSourceObsValue());
-            interperiodPercentageRateEditionForm.setValue(DataSourceDS.RATE_DERIVATION_METHOD_LOAD_VIEW, getConstants().dataSourceObsValue());
-            annualPuntualRateEditionForm.setValue(DataSourceDS.RATE_DERIVATION_METHOD_LOAD_VIEW, getConstants().dataSourceObsValue());
-            annualPercentageRateEditionForm.setValue(DataSourceDS.RATE_DERIVATION_METHOD_LOAD_VIEW, getConstants().dataSourceObsValue());
+            interperiodPuntualRateEditionForm.setValue(DataSourceDS.RATE_DERIVATION_METHOD_LOAD_VIEW, CommonUtils.getObsValueLabel());
+            interperiodPercentageRateEditionForm.setValue(DataSourceDS.RATE_DERIVATION_METHOD_LOAD_VIEW, CommonUtils.getObsValueLabel());
+            annualPuntualRateEditionForm.setValue(DataSourceDS.RATE_DERIVATION_METHOD_LOAD_VIEW, CommonUtils.getObsValueLabel());
+            annualPercentageRateEditionForm.setValue(DataSourceDS.RATE_DERIVATION_METHOD_LOAD_VIEW, CommonUtils.getObsValueLabel());
         }
 
         // Static Absolute method
         if (DataSourceDto.OBS_VALUE.equals(dataSourceDto.getAbsoluteMethod())) {
-            dataEditionForm.getItem(DataSourceDS.ABSOLUTE_METHOD_VIEW).setValue(getConstants().dataSourceObsValue());
+            dataEditionForm.getItem(DataSourceDS.ABSOLUTE_METHOD_VIEW).setValue(CommonUtils.getObsValueLabel());
         } else {
             List<String> codes = dataStructureDto.getValueCodes().get(dataStructureDto.getContVariable());
             List<String> labels = dataStructureDto.getValueLabels().get(dataStructureDto.getContVariable());
@@ -464,7 +464,7 @@ public class DataSourcePanel extends VLayout {
     public void setDataStructureView(DataStructureDto dataStructureDto) {
         // Absolute method
         if (DataSourceDto.OBS_VALUE.equals(dataSourceDto.getAbsoluteMethod())) {
-            dataForm.getItem(DataSourceDS.ABSOLUTE_METHOD).setValue(getConstants().dataSourceObsValue());
+            dataForm.getItem(DataSourceDS.ABSOLUTE_METHOD).setValue(CommonUtils.getObsValueLabel());
         } else {
             List<String> codes = dataStructureDto.getValueCodes().get(dataStructureDto.getContVariable());
             List<String> labels = dataStructureDto.getValueLabels().get(dataStructureDto.getContVariable());

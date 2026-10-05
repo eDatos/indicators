@@ -235,7 +235,7 @@ public class RateDerivationForm extends BaseRateDerivationForm {
 
         String method = rateDerivationDto.getMethod();
         if (DataSourceDto.isObsValue(rateDerivationDto.getMethod())) {
-            method = getConstants().dataSourceObsValue();
+            method = CommonUtils.getObsValueLabel();
         }
 
         setValue(DataSourceDS.RATE_DERIVATION_METHOD_VIEW, method);

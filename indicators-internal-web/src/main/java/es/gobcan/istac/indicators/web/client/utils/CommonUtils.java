@@ -1,7 +1,5 @@
 package es.gobcan.istac.indicators.web.client.utils;
 
-import static es.gobcan.istac.indicators.web.client.IndicatorsWeb.getConstants;
-
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -9,7 +7,6 @@ import java.util.List;
 import org.siemac.metamac.core.common.criteria.shared.MetamacCriteriaOrder.OrderTypeEnum;
 import org.siemac.metamac.core.common.dto.InternationalStringDto;
 import org.siemac.metamac.core.common.util.shared.StringUtils;
-import org.siemac.metamac.web.common.client.MetamacWebCommon;
 import org.siemac.metamac.web.common.client.resources.GlobalResources;
 import org.siemac.metamac.web.common.client.utils.CommonWebUtils;
 import org.siemac.metamac.web.common.client.utils.I18nMessages;
@@ -53,6 +50,12 @@ public class CommonUtils {
     public static final String                                            METAMAC_SELECTION_ENUM_PREFIX           = "metamacSelectionEnum";
     public static final String                                            INDICATOR_PROC_STATUS_ENUM_PREFIX       = "indicatorProcStatusEnum";
     public static final String                                            TIME_GRANULARITY_ENUM_PREFIX            = "timeGranularityEnum";
+    public static final String                                            INDICATOR_CRITERIA_ORDER_ENUM_PREFIX    = "indicatorCriteriaOrderEnum";
+    public static final String                                            NOTIFY_POPULATION_ERRORS_PREFIX         = "notifyPopulationErrors";
+    public static final String                                            ORDER_TYPE_ENUM_PREFIX                  = "orderTypeEnum";
+    public static final String                                            MULTIPLE_GEO_VALUE_ORDER_TYPE_ENUM_PREFIX = "multipleGeographicalValueOrderTypeEnum";
+    public static final String                                            YES_NO_PREFIX                           = "yesNo";
+    public static final String                                            DATA_SOURCE_OBS_VALUE_KEY               = "dataSourceObsValue";
 
     private static final EnumMap<StreamMessageStatusEnum, ImageResource> ICON_STREAM_MESSAGE_STATUS = new EnumMap<StreamMessageStatusEnum, ImageResource>(StreamMessageStatusEnum.class);
 
@@ -120,10 +123,14 @@ public class CommonUtils {
         return valueMap;
     }
 
+    public static String getObsValueLabel() {
+        return I18nMessages.get(DATA_SOURCE_OBS_VALUE_KEY, DataSourceDto.OBS_VALUE);
+    }
+
     public static LinkedHashMap<String, String> getObsValueLValueMap() {
         LinkedHashMap<String, String> valueMap = new LinkedHashMap<String, String>();
         valueMap.put(new String(), new String());
-        valueMap.put(DataSourceDto.OBS_VALUE, IndicatorsWeb.getConstants().dataSourceObsValue());
+        valueMap.put(DataSourceDto.OBS_VALUE, getObsValueLabel());
         return valueMap;
     }
 
@@ -136,21 +143,11 @@ public class CommonUtils {
         return valueMap;
     }
 
-    public static LinkedHashMap<String, String> getIndicatorOrderValueMap() {
-        LinkedHashMap<String, String> valueMap = new LinkedHashMap<String, String>();
-        valueMap.put(StringUtils.EMPTY, StringUtils.EMPTY);
-        valueMap.put(IndicatorCriteriaOrderEnum.CODE.name(), getConstants().indicListHeaderIdentifier());
-        valueMap.put(IndicatorCriteriaOrderEnum.TITLE.name(), getConstants().indicDetailTitle());
-        valueMap.put(IndicatorCriteriaOrderEnum.PRODUCTION_PROC_STATUS.name(), getConstants().indicatorProductionEnvironmentProcStatus());
-        valueMap.put(IndicatorCriteriaOrderEnum.DIFFUSION_PROC_STATUS.name(), getConstants().indicatorDiffusionEnvironmentProcStatus());
-        return valueMap;
-    }
-
     public static LinkedHashMap<String, String> getIndicatorNotifyPopulationErrorsValueMap() {
         LinkedHashMap<String, String> valueMap = new LinkedHashMap<String, String>();
         valueMap.put(StringUtils.EMPTY, StringUtils.EMPTY);
-        valueMap.put(Boolean.TRUE.toString(), getConstants().indicDetailNotifyPopulationErrors());
-        valueMap.put(Boolean.FALSE.toString(), getConstants().indicDetailNotNotifyPopulationErrors());
+        valueMap.put(Boolean.TRUE.toString(), I18nMessages.get(NOTIFY_POPULATION_ERRORS_PREFIX + Boolean.TRUE.toString().toUpperCase(), Boolean.TRUE.toString()));
+        valueMap.put(Boolean.FALSE.toString(), I18nMessages.get(NOTIFY_POPULATION_ERRORS_PREFIX + Boolean.FALSE.toString().toUpperCase(), Boolean.FALSE.toString()));
         return valueMap;
     }
 
@@ -165,33 +162,18 @@ public class CommonUtils {
     public static LinkedHashMap<String, String> getYesOrNoValueMap() {
         LinkedHashMap<String, String> valueMap = new LinkedHashMap<String, String>();
         valueMap.put(StringUtils.EMPTY, StringUtils.EMPTY);
-        valueMap.put(Boolean.TRUE.toString(), MetamacWebCommon.getConstants().yes());
-        valueMap.put(Boolean.FALSE.toString(), MetamacWebCommon.getConstants().no());
+        valueMap.put(Boolean.TRUE.toString(), I18nMessages.get(YES_NO_PREFIX + "TRUE", Boolean.TRUE.toString()));
+        valueMap.put(Boolean.FALSE.toString(), I18nMessages.get(YES_NO_PREFIX + "FALSE", Boolean.FALSE.toString()));
         return valueMap;
     }
 
-    public static LinkedHashMap<String, String> getOrderTypeValueMap() {
-        LinkedHashMap<String, String> valueMap = new LinkedHashMap<String, String>();
-        valueMap.put(OrderTypeEnum.ASC.name(), getConstants().orderASC());
-        valueMap.put(OrderTypeEnum.DESC.name(), getConstants().orderDESC());
-        return valueMap;
+
+    public static OrderTypeEnum[] getOrderTypeValues() {
+        return new OrderTypeEnum[]{OrderTypeEnum.ASC, OrderTypeEnum.DESC};
     }
 
     public static OrderTypeEnum getOrderTypeEnum(String value) {
         return OrderTypeEnum.valueOf(value);
-    }
-
-    public static LinkedHashMap<String, String> getMultipleGeographicalValueOrderValueMap() {
-        LinkedHashMap<String, String> valueMap = new LinkedHashMap<String, String>();
-        valueMap.put(StringUtils.EMPTY, StringUtils.EMPTY);
-        valueMap.put(MultipleGeographicalValueOrderTypeEnum.CODE.name(), getConstants().geoValueCode());
-        valueMap.put(MultipleGeographicalValueOrderTypeEnum.TITLE.name(), getConstants().geoValueTitle());
-        valueMap.put(MultipleGeographicalValueOrderTypeEnum.ORDER.name(), getConstants().geoValueOrder());
-        valueMap.put(MultipleGeographicalValueOrderTypeEnum.GRANULARITY.name(), getConstants().geoValueGranularity());
-        valueMap.put(MultipleGeographicalValueOrderTypeEnum.GRANULARITY_AND_CODE.name(), getConstants().geoValueGranularityAndCode());
-        valueMap.put(MultipleGeographicalValueOrderTypeEnum.GRANULARITY_AND_TITLE.name(), getConstants().geoValueGranularityAndTitle());
-        valueMap.put(MultipleGeographicalValueOrderTypeEnum.GRANULARITY_AND_ORDER.name(), getConstants().geoValueGranularityAndOrder());
-        return valueMap;
     }
 
     public static MultipleGeographicalValueOrderTypeEnum getMultipleGeographicalValueOrderTypeEnum(String value) {

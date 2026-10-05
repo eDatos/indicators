@@ -32,6 +32,9 @@ import es.gobcan.istac.indicators.web.shared.criteria.IndicatorCriteria;
 
 public class IndicatorsSearchSectionStack extends BaseAdvancedSearchSectionStack {
 
+    private static final IndicatorCriteriaOrderEnum[] ORDER_BY_CRITERIA = new IndicatorCriteriaOrderEnum[]{IndicatorCriteriaOrderEnum.CODE, IndicatorCriteriaOrderEnum.TITLE,
+            IndicatorCriteriaOrderEnum.PRODUCTION_PROC_STATUS, IndicatorCriteriaOrderEnum.DIFFUSION_PROC_STATUS};
+
     private IndicatorListUiHandler    uiHandlers;
 
     private CategoryElementSelectItem categoryElementSelectItem;
@@ -53,14 +56,13 @@ public class IndicatorsSearchSectionStack extends BaseAdvancedSearchSectionStack
         I18nSelectItem diffusionVersionProcStatus = new I18nSelectItem(IndicatorDS.PROC_STATUS_DIFF, getConstants().indicatorDiffusionEnvironmentProcStatus(), IndicatorProcStatusEnum.values(), CommonUtils.INDICATOR_PROC_STATUS_ENUM_PREFIX, false);
         diffusionVersionProcStatus.setAllowEmptyValue(true);
 
-        SelectItem orderBy = new SelectItem(IndicatorDS.ORDER_BY, getConstants().orderBy());
-        orderBy.setValueMap(CommonUtils.getIndicatorOrderValueMap());
+        I18nSelectItem orderBy = new I18nSelectItem(IndicatorDS.ORDER_BY, getConstants().orderBy(), ORDER_BY_CRITERIA, CommonUtils.INDICATOR_CRITERIA_ORDER_ENUM_PREFIX, false);
+        orderBy.setAllowEmptyValue(true);
         orderBy.setStartRow(true);
         orderBy.setWidth(200);
         orderBy.addChangedHandler(FormItemUtils.getMarkForRedrawChangedHandler(advancedSearchForm));
 
-        SelectItem orderType = new SelectItem(IndicatorDS.ORDER_TYPE, getConstants().orderType());
-        orderType.setValueMap(CommonUtils.getOrderTypeValueMap());
+        I18nSelectItem orderType = new I18nSelectItem(IndicatorDS.ORDER_TYPE, getConstants().orderType(), CommonUtils.getOrderTypeValues(), CommonUtils.ORDER_TYPE_ENUM_PREFIX, false);
         orderType.setDefaultValue(OrderTypeEnum.ASC.name());
         orderType.setShowIfCondition(new FormItemIfFunction() {
 

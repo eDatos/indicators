@@ -100,7 +100,7 @@ public class ViewRateDerivationForm extends BaseRateDerivationForm {
         setValue(DataSourceDS.RATE_DERIVATION_METHOD_TYPE + "-text", I18nMessages.get(CommonUtils.RATE_DERIVATION_METHOD_TYPE_ENUM_PREFIX + methodType, methodType));
 
         if (DataSourceDto.isObsValue(rateDerivationDto.getMethod())) {
-            setValue(DataSourceDS.RATE_DERIVATION_METHOD_VIEW, getConstants().dataSourceObsValue());
+            setValue(DataSourceDS.RATE_DERIVATION_METHOD_VIEW, CommonUtils.getObsValueLabel());
         } else {
             setValue(DataSourceDS.RATE_DERIVATION_METHOD_VIEW, rateDerivationDto.getMethod());
         }
