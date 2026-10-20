@@ -8,7 +8,7 @@
 
 *Se deberá realizar primero la actualización de la versión 1.0.0 a la 2.0.0 y luego desde la 2.0.0 a la 3.0.0*
 
-## 12.7.2 a 12.7.3-SNAPSHOT
+## 12.7.2 a 12.8.0
 
 - Se han realizado cambios en las bases de datos **indicators**, **indicators_data** y **common-metadata**, por ello se proveen una serie de scripts SQL para adaptarse a la nueva versión.
   * El script /indicators/etc/changes-from-release/12.7.2/db/indicators/postgresql/adecuacion_nuevo_campo_last_update/20260617_backfill_last_update_from_audit.sql dejar para el final porque es un script de adecuación.
