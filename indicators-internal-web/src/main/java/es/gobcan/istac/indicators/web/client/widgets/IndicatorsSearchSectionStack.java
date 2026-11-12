@@ -12,6 +12,7 @@ import org.siemac.metamac.web.common.client.utils.FormItemUtils;
 import org.siemac.metamac.web.common.client.widgets.BaseAdvancedSearchSectionStack;
 import org.siemac.metamac.web.common.client.widgets.form.GroupDynamicForm;
 import org.siemac.metamac.web.common.client.widgets.form.fields.CustomButtonItem;
+import org.siemac.metamac.web.common.client.widgets.form.fields.I18nSelectItem;
 
 import com.smartgwt.client.widgets.form.DynamicForm;
 import com.smartgwt.client.widgets.form.FormItemIfFunction;
@@ -22,6 +23,7 @@ import com.smartgwt.client.widgets.form.fields.events.ClickEvent;
 import com.smartgwt.client.widgets.form.fields.events.ClickHandler;
 
 import es.gobcan.istac.indicators.core.criteria.IndicatorCriteriaOrderEnum;
+import es.gobcan.istac.indicators.core.enume.domain.IndicatorProcStatusEnum;
 import es.gobcan.istac.indicators.web.client.indicator.presenter.IndicatorListUiHandler;
 import es.gobcan.istac.indicators.web.client.model.ds.IndicatorDS;
 import es.gobcan.istac.indicators.web.client.utils.ClientCriteriaUtils;
@@ -29,6 +31,9 @@ import es.gobcan.istac.indicators.web.client.utils.CommonUtils;
 import es.gobcan.istac.indicators.web.shared.criteria.IndicatorCriteria;
 
 public class IndicatorsSearchSectionStack extends BaseAdvancedSearchSectionStack {
+
+    private static final IndicatorCriteriaOrderEnum[] ORDER_BY_CRITERIA = new IndicatorCriteriaOrderEnum[]{IndicatorCriteriaOrderEnum.CODE, IndicatorCriteriaOrderEnum.TITLE,
+            IndicatorCriteriaOrderEnum.PRODUCTION_PROC_STATUS, IndicatorCriteriaOrderEnum.DIFFUSION_PROC_STATUS};
 
     private IndicatorListUiHandler    uiHandlers;
 
@@ -46,19 +51,18 @@ public class IndicatorsSearchSectionStack extends BaseAdvancedSearchSectionStack
 
         TextItem title = new TextItem(IndicatorDS.TITLE, getConstants().indicDetailTitle());
         categoryElementSelectItem = new CategoryElementSelectItem(advancedSearchForm, true, null);
-        SelectItem productionVersionProcStatus = new SelectItem(IndicatorDS.PROC_STATUS, getConstants().indicatorProductionEnvironmentProcStatus());
-        productionVersionProcStatus.setValueMap(CommonUtils.getProcStatusValueMap());
-        SelectItem diffusionVersionProcStatus = new SelectItem(IndicatorDS.PROC_STATUS_DIFF, getConstants().indicatorDiffusionEnvironmentProcStatus());
-        diffusionVersionProcStatus.setValueMap(CommonUtils.getProcStatusValueMap());
+        I18nSelectItem productionVersionProcStatus = new I18nSelectItem(IndicatorDS.PROC_STATUS, getConstants().indicatorProductionEnvironmentProcStatus(), IndicatorProcStatusEnum.values(), CommonUtils.INDICATOR_PROC_STATUS_ENUM_PREFIX, false);
+        productionVersionProcStatus.setAllowEmptyValue(true);
+        I18nSelectItem diffusionVersionProcStatus = new I18nSelectItem(IndicatorDS.PROC_STATUS_DIFF, getConstants().indicatorDiffusionEnvironmentProcStatus(), IndicatorProcStatusEnum.values(), CommonUtils.INDICATOR_PROC_STATUS_ENUM_PREFIX, false);
+        diffusionVersionProcStatus.setAllowEmptyValue(true);
 
-        SelectItem orderBy = new SelectItem(IndicatorDS.ORDER_BY, getConstants().orderBy());
-        orderBy.setValueMap(CommonUtils.getIndicatorOrderValueMap());
+        I18nSelectItem orderBy = new I18nSelectItem(IndicatorDS.ORDER_BY, getConstants().orderBy(), ORDER_BY_CRITERIA, CommonUtils.INDICATOR_CRITERIA_ORDER_ENUM_PREFIX, false);
+        orderBy.setAllowEmptyValue(true);
         orderBy.setStartRow(true);
         orderBy.setWidth(200);
         orderBy.addChangedHandler(FormItemUtils.getMarkForRedrawChangedHandler(advancedSearchForm));
 
-        SelectItem orderType = new SelectItem(IndicatorDS.ORDER_TYPE, getConstants().orderType());
-        orderType.setValueMap(CommonUtils.getOrderTypeValueMap());
+        I18nSelectItem orderType = new I18nSelectItem(IndicatorDS.ORDER_TYPE, getConstants().orderType(), CommonUtils.getOrderTypeValues(), CommonUtils.ORDER_TYPE_ENUM_PREFIX, false);
         orderType.setDefaultValue(OrderTypeEnum.ASC.name());
         orderType.setShowIfCondition(new FormItemIfFunction() {
 

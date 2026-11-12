@@ -1,7 +1,6 @@
 package es.gobcan.istac.indicators.web.client.widgets;
 
 import static es.gobcan.istac.indicators.web.client.IndicatorsWeb.getConstants;
-import static es.gobcan.istac.indicators.web.client.IndicatorsWeb.getCoreMessages;
 
 import org.siemac.metamac.core.common.util.shared.StringUtils;
 import org.siemac.metamac.web.common.client.MetamacWebCommon;
@@ -82,7 +81,7 @@ public class ViewQuantityForm extends BaseQuantityForm {
         clearValues();
         if (quantityDto != null) {
             setValue(IndicatorDS.QUANTITY_TYPE, quantityDto.getType() != null ? quantityDto.getType().toString() : "");
-            setValue(IndicatorDS.QUANTITY_TYPE + "-text", quantityDto.getType() != null ? getCoreMessages().getString(getCoreMessages().quantityTypeEnum() + quantityDto.getType().toString()) : "");
+            setValue(IndicatorDS.QUANTITY_TYPE + "-text", quantityDto.getType() != null ? CommonUtils.getEditionLocaleEnumName(CommonUtils.QUANTITY_TYPE_ENUM_PREFIX, quantityDto.getType()) : "");
 
             setValue(IndicatorDS.QUANTITY_UNIT, quantityDto.getUnit());
             setValue(IndicatorDS.QUANTITY_UNIT_MULTIPLIER, quantityDto.getUnitMultiplierLabel());

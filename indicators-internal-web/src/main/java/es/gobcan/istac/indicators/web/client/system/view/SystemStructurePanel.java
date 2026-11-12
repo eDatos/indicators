@@ -1,7 +1,6 @@
 package es.gobcan.istac.indicators.web.client.system.view;
 
 import static es.gobcan.istac.indicators.web.client.IndicatorsWeb.getConstants;
-import static es.gobcan.istac.indicators.web.client.IndicatorsWeb.getCoreMessages;
 import static es.gobcan.istac.indicators.web.client.IndicatorsWeb.getMessages;
 import static org.siemac.metamac.web.common.client.utils.InternationalStringUtils.getLocalisedString;
 
@@ -22,8 +21,8 @@ import org.siemac.metamac.web.common.client.widgets.DeleteConfirmationWindow;
 import org.siemac.metamac.web.common.client.widgets.InformationWindow;
 import org.siemac.metamac.web.common.client.widgets.form.GroupDynamicForm;
 import org.siemac.metamac.web.common.client.widgets.form.InternationalMainFormLayout;
-import org.siemac.metamac.web.common.client.widgets.form.fields.CustomSelectItem;
 import org.siemac.metamac.web.common.client.widgets.form.fields.CustomTextItem;
+import org.siemac.metamac.web.common.client.widgets.form.fields.I18nSelectItem;
 import org.siemac.metamac.web.common.client.widgets.form.fields.MultiLanguageTextItem;
 import org.siemac.metamac.web.common.client.widgets.form.fields.RequiredSelectItem;
 import org.siemac.metamac.web.common.client.widgets.form.fields.SearchViewTextItem;
@@ -1025,7 +1024,7 @@ public class SystemStructurePanel extends HLayout {
             form.setValue(IndicatorInstanceDS.TIME_SELECTION_TYPE, getTimeSelectionTypeEnum(indInst) != null ? getTimeSelectionTypeEnum(indInst).toString() : "");
             form.setValue(IndicatorInstanceDS.TIME_SELECTION_TYPE + "-text", getTimeSelectionType(indInst));
             form.setValue(IndicatorInstanceDS.TIME_GRANULARITY,
-                    indInst.getTimeGranularity() != null ? (getCoreMessages().getString(getCoreMessages().timeGranularityEnum() + indInst.getTimeGranularity().getName())) : "");
+                    indInst.getTimeGranularity() != null ? CommonUtils.getEditionLocaleEnumName(CommonUtils.TIME_GRANULARITY_ENUM_PREFIX, indInst.getTimeGranularity()) : "");
             form.setValue(IndicatorInstanceDS.TIME_VALUE, CommonWebUtils.getStringListToString(indInst.getTimeValues()));
 
             form.setValue(IndicatorInstanceDS.GEOGRAPHICAL_SELECTION_TYPE, getGeographicalSelectionTypeEnum(indInst) != null ? getGeographicalSelectionTypeEnum(indInst).toString() : "");
@@ -1054,7 +1053,7 @@ public class SystemStructurePanel extends HLayout {
             editionForm.setValue(IndicatorInstanceDS.TIME_SELECTION_TYPE, getTimeSelectionTypeEnum(indInst) != null ? getTimeSelectionTypeEnum(indInst).toString() : "");
             editionForm.setValue(IndicatorInstanceDS.TIME_SELECTION_TYPE + "-text", getTimeSelectionType(indInst));
             editionForm.setValue(IndicatorInstanceDS.TIME_GRANULARITY,
-                    indInst.getTimeGranularity() != null ? (getCoreMessages().getString(getCoreMessages().timeGranularityEnum() + indInst.getTimeGranularity().getName())) : "");
+                    indInst.getTimeGranularity() != null ? CommonUtils.getEditionLocaleEnumName(CommonUtils.TIME_GRANULARITY_ENUM_PREFIX, indInst.getTimeGranularity()) : "");
             editionForm.setValue(IndicatorInstanceDS.TIME_VALUE, CommonWebUtils.getStringListToString(indInst.getTimeValues()));
 
             editionForm.setValue(IndicatorInstanceDS.GEOGRAPHICAL_SELECTION_TYPE, getGeographicalSelectionTypeEnum(indInst) != null ? getGeographicalSelectionTypeEnum(indInst).toString() : "");
@@ -1151,9 +1150,10 @@ public class SystemStructurePanel extends HLayout {
             // TIME
 
             // Time selection type
-            RequiredSelectItem timeSelectionType = new RequiredSelectItem(IndicatorInstanceDS.TIME_SELECTION_TYPE, getConstants().instanceTimeSelection());
+            I18nSelectItem timeSelectionType = new I18nSelectItem(IndicatorInstanceDS.TIME_SELECTION_TYPE, getConstants().instanceTimeSelection(), TimeSelectionTypeEnum.values(), CommonUtils.TIME_SELECTION_TYPE_ENUM_PREFIX);
+            timeSelectionType.setRequired(true);
             timeSelectionType.setWidth(CUSTOM_FORM_ITEM_WIDTH);
-            timeSelectionType.setValueMap(CommonUtils.getTimeSelectionTypeMap());
+            timeSelectionType.setAllowEmptyValue(true);
             timeSelectionType.addChangedHandler(new ChangedHandler() {
 
                 @Override
@@ -1205,9 +1205,9 @@ public class SystemStructurePanel extends HLayout {
             // GEOGRAPHICAL
 
             // Geographical selection type
-            CustomSelectItem geographicalSelectionType = new CustomSelectItem(IndicatorInstanceDS.GEOGRAPHICAL_SELECTION_TYPE, getConstants().instanceGeographicalSelection());
+            I18nSelectItem geographicalSelectionType = new I18nSelectItem(IndicatorInstanceDS.GEOGRAPHICAL_SELECTION_TYPE, getConstants().instanceGeographicalSelection(), GeographicalSelectionTypeEnum.values(), CommonUtils.GEOGRAPHICAL_SELECTION_TYPE_ENUM_PREFIX);
             geographicalSelectionType.setWidth(CUSTOM_FORM_ITEM_WIDTH);
-            geographicalSelectionType.setValueMap(CommonUtils.getGeographicalSelectionTypeValueMap());
+            geographicalSelectionType.setAllowEmptyValue(true);
             geographicalSelectionType.addChangedHandler(new ChangedHandler() {
 
                 @Override
@@ -1333,7 +1333,7 @@ public class SystemStructurePanel extends HLayout {
         private String getTimeSelectionType(IndicatorInstanceDto indicatorInstanceDto) {
             TimeSelectionTypeEnum type = getTimeSelectionTypeEnum(indicatorInstanceDto);
             if (type != null) {
-                return getCoreMessages().getString(getCoreMessages().timeSelectionTypeEnum() + type.getName());
+                return CommonUtils.getEditionLocaleEnumName(CommonUtils.TIME_SELECTION_TYPE_ENUM_PREFIX, type);
             }
             return new String();
         }
@@ -1374,7 +1374,7 @@ public class SystemStructurePanel extends HLayout {
         private String getGeoSelectionType(IndicatorInstanceDto indicatorInstanceDto) {
             GeographicalSelectionTypeEnum type = getGeographicalSelectionTypeEnum(indicatorInstanceDto);
             if (type != null) {
-                return getCoreMessages().getString(getCoreMessages().geographicalSelectionTypeEnum() + type.getName());
+                return CommonUtils.getEditionLocaleEnumName(CommonUtils.GEOGRAPHICAL_SELECTION_TYPE_ENUM_PREFIX, type);
             }
             return new String();
         }

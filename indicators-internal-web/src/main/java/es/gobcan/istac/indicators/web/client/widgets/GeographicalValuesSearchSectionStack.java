@@ -9,6 +9,7 @@ import org.siemac.metamac.web.common.client.utils.FormItemUtils;
 import org.siemac.metamac.web.common.client.widgets.BaseAdvancedSearchSectionStack;
 import org.siemac.metamac.web.common.client.widgets.form.GroupDynamicForm;
 import org.siemac.metamac.web.common.client.widgets.form.fields.CustomButtonItem;
+import org.siemac.metamac.web.common.client.widgets.form.fields.I18nSelectItem;
 
 import com.smartgwt.client.widgets.form.DynamicForm;
 import com.smartgwt.client.widgets.form.FormItemIfFunction;
@@ -27,6 +28,10 @@ import es.gobcan.istac.indicators.web.shared.criteria.GeoValueCriteria;
 
 public class GeographicalValuesSearchSectionStack extends BaseAdvancedSearchSectionStack {
 
+    private static final MultipleGeographicalValueOrderTypeEnum[] ORDER_BY_CRITERIA = new MultipleGeographicalValueOrderTypeEnum[]{MultipleGeographicalValueOrderTypeEnum.CODE,
+            MultipleGeographicalValueOrderTypeEnum.TITLE, MultipleGeographicalValueOrderTypeEnum.ORDER, MultipleGeographicalValueOrderTypeEnum.GRANULARITY,
+            MultipleGeographicalValueOrderTypeEnum.GRANULARITY_AND_CODE, MultipleGeographicalValueOrderTypeEnum.GRANULARITY_AND_TITLE, MultipleGeographicalValueOrderTypeEnum.GRANULARITY_AND_ORDER};
+
     private AdminGeoValuesUiHandlers uiHandlers;
 
     public GeographicalValuesSearchSectionStack() {
@@ -43,13 +48,12 @@ public class GeographicalValuesSearchSectionStack extends BaseAdvancedSearchSect
         SelectItem granularity = new SelectItem(GeoValueDS.GRANULARITY, getConstants().geoValueGranularity());
         granularity.setValueMap(CommonUtils.getGeographicalGranularituesValueMap(IndicatorsValues.getGeographicalGranularities()));
 
-        SelectItem orderBy = new SelectItem(GeoValueDS.ORDER_BY, getConstants().orderBy());
-        orderBy.setValueMap(CommonUtils.getMultipleGeographicalValueOrderValueMap());
+        I18nSelectItem orderBy = new I18nSelectItem(GeoValueDS.ORDER_BY, getConstants().orderBy(), ORDER_BY_CRITERIA, CommonUtils.MULTIPLE_GEO_VALUE_ORDER_TYPE_ENUM_PREFIX, false);
+        orderBy.setAllowEmptyValue(true);
         orderBy.setStartRow(true);
         orderBy.addChangedHandler(FormItemUtils.getMarkForRedrawChangedHandler(advancedSearchForm));
 
-        SelectItem orderType = new SelectItem(GeoValueDS.ORDER_TYPE, getConstants().orderType());
-        orderType.setValueMap(CommonUtils.getOrderTypeValueMap());
+        I18nSelectItem orderType = new I18nSelectItem(GeoValueDS.ORDER_TYPE, getConstants().orderType(), CommonUtils.getOrderTypeValues(), CommonUtils.ORDER_TYPE_ENUM_PREFIX, false);
         orderType.setStartRow(true);
         orderType.setDefaultValue(OrderTypeEnum.ASC.name());
         orderType.setShowIfCondition(new FormItemIfFunction() {

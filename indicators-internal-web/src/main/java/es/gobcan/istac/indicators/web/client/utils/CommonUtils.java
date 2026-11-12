@@ -1,20 +1,15 @@
 package es.gobcan.istac.indicators.web.client.utils;
 
-import static es.gobcan.istac.indicators.web.client.IndicatorsWeb.getConstants;
-import static es.gobcan.istac.indicators.web.client.IndicatorsWeb.getCoreMessages;
-
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 
 import org.siemac.metamac.core.common.criteria.shared.MetamacCriteriaOrder.OrderTypeEnum;
 import org.siemac.metamac.core.common.dto.InternationalStringDto;
-import org.siemac.metamac.core.common.enume.domain.IstacTimeGranularityEnum;
-import org.siemac.metamac.core.common.enume.domain.VersionTypeEnum;
 import org.siemac.metamac.core.common.util.shared.StringUtils;
-import org.siemac.metamac.web.common.client.MetamacWebCommon;
 import org.siemac.metamac.web.common.client.resources.GlobalResources;
 import org.siemac.metamac.web.common.client.utils.CommonWebUtils;
+import org.siemac.metamac.web.common.client.utils.I18nMessages;
 import org.siemac.metamac.web.common.client.utils.InternationalStringUtils;
 import org.siemac.metamac.web.common.client.widgets.PaginatedCheckListGrid;
 
@@ -27,111 +22,58 @@ import com.smartgwt.client.widgets.form.fields.FormItemIcon;
 
 import es.gobcan.istac.indicators.core.constants.IndicatorsConstants;
 import es.gobcan.istac.indicators.core.criteria.IndicatorCriteriaOrderEnum;
-import es.gobcan.istac.indicators.core.criteria.QuantityUnitCriteriaOrderEnum;
-import es.gobcan.istac.indicators.core.dto.DataDefinitionDto;
 import es.gobcan.istac.indicators.core.dto.DataSourceDto;
 import es.gobcan.istac.indicators.core.dto.GeographicalGranularityDto;
-import es.gobcan.istac.indicators.core.dto.GeographicalValueDto;
 import es.gobcan.istac.indicators.core.dto.IndicatorDto;
 import es.gobcan.istac.indicators.core.dto.IndicatorSummaryDto;
 import es.gobcan.istac.indicators.core.dto.TimeGranularityDto;
-import es.gobcan.istac.indicators.core.dto.TimeValueDto;
 import es.gobcan.istac.indicators.core.dto.UnitMultiplierDto;
 import es.gobcan.istac.indicators.core.enume.domain.IndicatorProcStatusEnum;
 import es.gobcan.istac.indicators.core.enume.domain.IndicatorsSystemProcStatusEnum;
-import es.gobcan.istac.indicators.core.enume.domain.MetamacSelectionEnum;
-import es.gobcan.istac.indicators.core.enume.domain.QuantityTypeEnum;
 import es.gobcan.istac.indicators.core.enume.domain.QueryEnvironmentEnum;
 import es.gobcan.istac.indicators.core.enume.domain.RateDerivationMethodTypeEnum;
-import es.gobcan.istac.indicators.core.enume.domain.RateDerivationRoundingEnum;
 import es.gobcan.istac.indicators.core.enume.domain.StreamMessageStatusEnum;
 import es.gobcan.istac.indicators.web.client.IndicatorsWeb;
-import es.gobcan.istac.indicators.web.client.enums.GeographicalSelectionTypeEnum;
 import es.gobcan.istac.indicators.web.client.enums.MultipleGeographicalValueOrderTypeEnum;
-import es.gobcan.istac.indicators.web.client.enums.QuantityIndexBaseTypeEnum;
-import es.gobcan.istac.indicators.web.client.enums.TimeSelectionTypeEnum;
 import es.gobcan.istac.indicators.web.client.widgets.RateDerivationForm;
 import es.gobcan.istac.indicators.web.shared.dto.IndicatorsSystemDtoWeb;
 
 public class CommonUtils {
 
+    public static final String                                            QUANTITY_TYPE_ENUM_PREFIX               = "quantityTypeEnum";
+    public static final String                                            QUANTITY_INDEX_BASE_TYPE_ENUM_PREFIX    = "quantityIndexBaseTypeEnum";
+    public static final String                                            RATE_DERIVATION_METHOD_TYPE_ENUM_PREFIX = "rateDerivationMethodTypeEnum";
+    public static final String                                            RATE_DERIVATION_ROUNDING_ENUM_PREFIX    = "rateDerivationRoundingEnum";
+    public static final String                                            VERSION_TYPE_ENUM_PREFIX                = "versionTypeEnum";
+    public static final String                                            TIME_SELECTION_TYPE_ENUM_PREFIX         = "timeSelectionTypeEnum";
+    public static final String                                            GEOGRAPHICAL_SELECTION_TYPE_ENUM_PREFIX = "geographicalSelectionTypeEnum";
+    public static final String                                            METAMAC_SELECTION_ENUM_PREFIX           = "metamacSelectionEnum";
+    public static final String                                            INDICATOR_PROC_STATUS_ENUM_PREFIX       = "indicatorProcStatusEnum";
+    public static final String                                            TIME_GRANULARITY_ENUM_PREFIX            = "timeGranularityEnum";
+    public static final String                                            INDICATOR_CRITERIA_ORDER_ENUM_PREFIX    = "indicatorCriteriaOrderEnum";
+    public static final String                                            NOTIFY_POPULATION_ERRORS_PREFIX         = "notifyPopulationErrors";
+    public static final String                                            ORDER_TYPE_ENUM_PREFIX                  = "orderTypeEnum";
+    public static final String                                            MULTIPLE_GEO_VALUE_ORDER_TYPE_ENUM_PREFIX = "multipleGeographicalValueOrderTypeEnum";
+    public static final String                                            YES_NO_PREFIX                           = "yesNo";
+    public static final String                                            DATA_SOURCE_OBS_VALUE_KEY               = "dataSourceObsValue";
+
     private static final EnumMap<StreamMessageStatusEnum, ImageResource> ICON_STREAM_MESSAGE_STATUS = new EnumMap<StreamMessageStatusEnum, ImageResource>(StreamMessageStatusEnum.class);
 
-    public static LinkedHashMap<String, String> getIndicatorsValueMap(List<IndicatorDto> indicatorDtos) {
-        LinkedHashMap<String, String> valueMap = new LinkedHashMap<String, String>();
-        valueMap.put(new String(), new String());
-        for (IndicatorDto indicatorDto : indicatorDtos) {
-            valueMap.put(indicatorDto.getUuid(), CommonWebUtils.getElementName(indicatorDto.getCode(), indicatorDto.getTitle()));
+    /**
+     * Returns the label of an enum value in the edition language of the application.
+     */
+    public static String getEditionLocaleEnumName(String prefix, Enum<?> value) {
+        if (value == null) {
+            return new String();
         }
-        return valueMap;
-    }
-
-    public static LinkedHashMap<String, String> getTimeGranularityValueMap() {
-        LinkedHashMap<String, String> valueMap = new LinkedHashMap<String, String>();
-        valueMap.put(new String(), new String());
-        for (IstacTimeGranularityEnum type : IstacTimeGranularityEnum.values()) {
-            valueMap.put(type.toString(), getCoreMessages().getString(getCoreMessages().timeGranularityEnum() + type.getName()));
-        }
-        return valueMap;
+        return I18nMessages.get(prefix + value.name(), value.name());
     }
 
     public static LinkedHashMap<String, String> getTimeGranularityValueMap(List<TimeGranularityDto> timeGranularityDtos) {
         LinkedHashMap<String, String> valueMap = new LinkedHashMap<String, String>();
         valueMap.put(new String(), new String());
         for (TimeGranularityDto type : timeGranularityDtos) {
-            valueMap.put(type.getGranularity().toString(), getCoreMessages().getString(getCoreMessages().timeGranularityEnum() + type.getGranularity().getName()));
-        }
-        return valueMap;
-    }
-
-    public static LinkedHashMap<String, String> getTimeValueValueMap(List<TimeValueDto> timeValues) {
-        LinkedHashMap<String, String> valueMap = new LinkedHashMap<String, String>();
-        valueMap.put(new String(), new String());
-        for (TimeValueDto timeValue : timeValues) {
-            valueMap.put(timeValue.getTimeValue(), InternationalStringUtils.getLocalisedString(timeValue.getTitle()));
-        }
-        return valueMap;
-    }
-
-    public static LinkedHashMap<String, String> getQuantityTypeValueMap() {
-        LinkedHashMap<String, String> valueMap = new LinkedHashMap<String, String>();
-        valueMap.put(new String(), new String());
-        for (QuantityTypeEnum type : QuantityTypeEnum.values()) {
-            valueMap.put(type.toString(), getCoreMessages().getString(getCoreMessages().quantityTypeEnum() + type.getName()));
-        }
-        return valueMap;
-    }
-
-    public static LinkedHashMap<String, String> getDataSourceQuantityTypeValueMap() {
-        LinkedHashMap<String, String> valueMap = new LinkedHashMap<String, String>();
-        valueMap.put(QuantityTypeEnum.AMOUNT.toString(), getCoreMessages().getString(getCoreMessages().quantityTypeEnum() + QuantityTypeEnum.AMOUNT.getName()));
-        valueMap.put(QuantityTypeEnum.CHANGE_RATE.toString(), getCoreMessages().getString(getCoreMessages().quantityTypeEnum() + QuantityTypeEnum.CHANGE_RATE.getName()));
-        return valueMap;
-    }
-
-    public static LinkedHashMap<String, String> getQuantityIndexBaseMap() {
-        LinkedHashMap<String, String> valueMap = new LinkedHashMap<String, String>();
-        valueMap.put(new String(), new String());
-        for (QuantityIndexBaseTypeEnum type : QuantityIndexBaseTypeEnum.values()) {
-            valueMap.put(type.toString(), getCoreMessages().getString(getCoreMessages().quantityIndexBaseTypeEnum() + type.getName()));
-        }
-        return valueMap;
-    }
-
-    public static LinkedHashMap<String, String> getTimeSelectionTypeMap() {
-        LinkedHashMap<String, String> valueMap = new LinkedHashMap<String, String>();
-        valueMap.put(new String(), new String());
-        for (TimeSelectionTypeEnum type : TimeSelectionTypeEnum.values()) {
-            valueMap.put(type.toString(), getCoreMessages().getString(getCoreMessages().timeSelectionTypeEnum() + type.getName()));
-        }
-        return valueMap;
-    }
-
-    public static LinkedHashMap<String, String> getGeographicalSelectionTypeValueMap() {
-        LinkedHashMap<String, String> valueMap = new LinkedHashMap<String, String>();
-        valueMap.put(new String(), new String());
-        for (GeographicalSelectionTypeEnum type : GeographicalSelectionTypeEnum.values()) {
-            valueMap.put(type.toString(), getCoreMessages().getString(getCoreMessages().geographicalSelectionTypeEnum() + type.getName()));
+            valueMap.put(type.getGranularity().toString(), getEditionLocaleEnumName(TIME_GRANULARITY_ENUM_PREFIX, type.getGranularity()));
         }
         return valueMap;
     }
@@ -145,39 +87,12 @@ public class CommonUtils {
         return valueMap;
     }
 
-    public static LinkedHashMap<String, String> getGeographicalValuesValueMap(List<GeographicalValueDto> geographicalValueDtos) {
-        LinkedHashMap<String, String> valueMap = new LinkedHashMap<String, String>();
-        valueMap.put(new String(), new String());
-        for (GeographicalValueDto geographicalValueDto : geographicalValueDtos) {
-            valueMap.put(geographicalValueDto.getUuid(), CommonWebUtils.getElementName(geographicalValueDto.getCode(), geographicalValueDto.getTitle()));
-        }
-        return valueMap;
-    }
-
-    public static LinkedHashMap<String, String> getVersionTypeValueMap() {
-        LinkedHashMap<String, String> valueMap = new LinkedHashMap<String, String>();
-        valueMap.put(new String(), new String());
-        for (VersionTypeEnum type : VersionTypeEnum.values()) {
-            valueMap.put(type.toString(), getCoreMessages().getString(getCoreMessages().versionTypeEnum() + type.getName()));
-        }
-        return valueMap;
-    }
-
-    public static LinkedHashMap<String, String> getDataDefinitionValueMap(List<DataDefinitionDto> dataDefinitionDtos) {
-        LinkedHashMap<String, String> valueMap = new LinkedHashMap<String, String>();
-        valueMap.put(new String(), new String());
-        for (DataDefinitionDto dataBasic : dataDefinitionDtos) {
-            valueMap.put(dataBasic.getUuid(), dataBasic.getName());
-        }
-        return valueMap;
-    }
-
     public static LinkedHashMap<String, String> getRateDerivationMethodTypeValueMap() {
         LinkedHashMap<String, String> valueMap = new LinkedHashMap<String, String>();
         valueMap.put(new String(), new String());
-        valueMap.put(RateDerivationForm.NOT_APPLICABLE, getCoreMessages().rateDerivationMethodTypeEnumNOT_APPLICABLE());
+        valueMap.put(RateDerivationForm.NOT_APPLICABLE, I18nMessages.get(RATE_DERIVATION_METHOD_TYPE_ENUM_PREFIX + RateDerivationForm.NOT_APPLICABLE, RateDerivationForm.NOT_APPLICABLE));
         for (RateDerivationMethodTypeEnum type : RateDerivationMethodTypeEnum.values()) {
-            valueMap.put(type.toString(), getCoreMessages().getString(getCoreMessages().rateDerivationMethodTypeEnum() + type.getName()));
+            valueMap.put(type.name(), getEditionLocaleEnumName(RATE_DERIVATION_METHOD_TYPE_ENUM_PREFIX, type));
         }
         return valueMap;
     }
@@ -186,14 +101,6 @@ public class CommonUtils {
         LinkedHashMap<String, String> valueMap = new LinkedHashMap<String, String>();
         for (QueryEnvironmentEnum environment : QueryEnvironmentEnum.values()) {
             valueMap.put(environment.toString(), environment.getValue());
-        }
-        return valueMap;
-    }
-
-    public static LinkedHashMap<String, String> getMetamacSelectionTypeMap() {
-        LinkedHashMap<String, String> valueMap = new LinkedHashMap<String, String>();
-        for (MetamacSelectionEnum selection : MetamacSelectionEnum.values()) {
-            valueMap.put(selection.toString(), getCoreMessages().getString(getCoreMessages().metamacSelectionEnum() + selection.getName()));
         }
         return valueMap;
     }
@@ -207,15 +114,6 @@ public class CommonUtils {
         throw new IllegalArgumentException();
     }
 
-    public static LinkedHashMap<String, String> getRateDerivationRoundingValueMap() {
-        LinkedHashMap<String, String> valueMap = new LinkedHashMap<String, String>();
-        valueMap.put(new String(), new String());
-        for (RateDerivationRoundingEnum type : RateDerivationRoundingEnum.values()) {
-            valueMap.put(type.toString(), getCoreMessages().getString(getCoreMessages().rateDerivationRoundingEnum() + type.getName()));
-        }
-        return valueMap;
-    }
-
     public static LinkedHashMap<String, String> getVariableCategoriesValueMap(List<String> codes, List<String> labels) {
         LinkedHashMap<String, String> valueMap = new LinkedHashMap<String, String>();
         valueMap.put(new String(), new String());
@@ -225,10 +123,14 @@ public class CommonUtils {
         return valueMap;
     }
 
+    public static String getObsValueLabel() {
+        return I18nMessages.get(DATA_SOURCE_OBS_VALUE_KEY, DataSourceDto.OBS_VALUE);
+    }
+
     public static LinkedHashMap<String, String> getObsValueLValueMap() {
         LinkedHashMap<String, String> valueMap = new LinkedHashMap<String, String>();
         valueMap.put(new String(), new String());
-        valueMap.put(DataSourceDto.OBS_VALUE, IndicatorsWeb.getConstants().dataSourceObsValue());
+        valueMap.put(DataSourceDto.OBS_VALUE, getObsValueLabel());
         return valueMap;
     }
 
@@ -241,30 +143,11 @@ public class CommonUtils {
         return valueMap;
     }
 
-    public static LinkedHashMap<String, String> getProcStatusValueMap() {
-        LinkedHashMap<String, String> valueMap = new LinkedHashMap<String, String>();
-        valueMap.put(new String(), new String());
-        for (IndicatorProcStatusEnum procStatus : IndicatorProcStatusEnum.values()) {
-            valueMap.put(procStatus.toString(), getCoreMessages().getString(getCoreMessages().indicatorProcStatusEnum() + procStatus.getName()));
-        }
-        return valueMap;
-    }
-
-    public static LinkedHashMap<String, String> getIndicatorOrderValueMap() {
-        LinkedHashMap<String, String> valueMap = new LinkedHashMap<String, String>();
-        valueMap.put(StringUtils.EMPTY, StringUtils.EMPTY);
-        valueMap.put(IndicatorCriteriaOrderEnum.CODE.name(), getConstants().indicListHeaderIdentifier());
-        valueMap.put(IndicatorCriteriaOrderEnum.TITLE.name(), getConstants().indicDetailTitle());
-        valueMap.put(IndicatorCriteriaOrderEnum.PRODUCTION_PROC_STATUS.name(), getConstants().indicatorProductionEnvironmentProcStatus());
-        valueMap.put(IndicatorCriteriaOrderEnum.DIFFUSION_PROC_STATUS.name(), getConstants().indicatorDiffusionEnvironmentProcStatus());
-        return valueMap;
-    }
-
     public static LinkedHashMap<String, String> getIndicatorNotifyPopulationErrorsValueMap() {
         LinkedHashMap<String, String> valueMap = new LinkedHashMap<String, String>();
         valueMap.put(StringUtils.EMPTY, StringUtils.EMPTY);
-        valueMap.put(Boolean.TRUE.toString(), getConstants().indicDetailNotifyPopulationErrors());
-        valueMap.put(Boolean.FALSE.toString(), getConstants().indicDetailNotNotifyPopulationErrors());
+        valueMap.put(Boolean.TRUE.toString(), I18nMessages.get(NOTIFY_POPULATION_ERRORS_PREFIX + Boolean.TRUE.toString().toUpperCase(), Boolean.TRUE.toString()));
+        valueMap.put(Boolean.FALSE.toString(), I18nMessages.get(NOTIFY_POPULATION_ERRORS_PREFIX + Boolean.FALSE.toString().toUpperCase(), Boolean.FALSE.toString()));
         return valueMap;
     }
 
@@ -279,48 +162,18 @@ public class CommonUtils {
     public static LinkedHashMap<String, String> getYesOrNoValueMap() {
         LinkedHashMap<String, String> valueMap = new LinkedHashMap<String, String>();
         valueMap.put(StringUtils.EMPTY, StringUtils.EMPTY);
-        valueMap.put(Boolean.TRUE.toString(), MetamacWebCommon.getConstants().yes());
-        valueMap.put(Boolean.FALSE.toString(), MetamacWebCommon.getConstants().no());
+        valueMap.put(Boolean.TRUE.toString(), I18nMessages.get(YES_NO_PREFIX + "TRUE", Boolean.TRUE.toString()));
+        valueMap.put(Boolean.FALSE.toString(), I18nMessages.get(YES_NO_PREFIX + "FALSE", Boolean.FALSE.toString()));
         return valueMap;
     }
 
-    public static LinkedHashMap<String, String> getOrderTypeValueMap() {
-        LinkedHashMap<String, String> valueMap = new LinkedHashMap<String, String>();
-        valueMap.put(OrderTypeEnum.ASC.name(), getConstants().orderASC());
-        valueMap.put(OrderTypeEnum.DESC.name(), getConstants().orderDESC());
-        return valueMap;
+
+    public static OrderTypeEnum[] getOrderTypeValues() {
+        return new OrderTypeEnum[]{OrderTypeEnum.ASC, OrderTypeEnum.DESC};
     }
 
     public static OrderTypeEnum getOrderTypeEnum(String value) {
         return OrderTypeEnum.valueOf(value);
-    }
-
-    public static LinkedHashMap<String, String> getQuantityUnitOrderValueMap() {
-        LinkedHashMap<String, String> valueMap = new LinkedHashMap<String, String>();
-        valueMap.put(StringUtils.EMPTY, StringUtils.EMPTY);
-        valueMap.put(QuantityUnitCriteriaOrderEnum.TITLE.name(), getConstants().quantityUnitTitle());
-        return valueMap;
-    }
-
-    public static QuantityUnitCriteriaOrderEnum getQuantityUnitCriteriaOrderEnum(String value) {
-        try {
-            return QuantityUnitCriteriaOrderEnum.valueOf(value);
-        } catch (Exception e) {
-        }
-        return null;
-    }
-
-    public static LinkedHashMap<String, String> getMultipleGeographicalValueOrderValueMap() {
-        LinkedHashMap<String, String> valueMap = new LinkedHashMap<String, String>();
-        valueMap.put(StringUtils.EMPTY, StringUtils.EMPTY);
-        valueMap.put(MultipleGeographicalValueOrderTypeEnum.CODE.name(), getConstants().geoValueCode());
-        valueMap.put(MultipleGeographicalValueOrderTypeEnum.TITLE.name(), getConstants().geoValueTitle());
-        valueMap.put(MultipleGeographicalValueOrderTypeEnum.ORDER.name(), getConstants().geoValueOrder());
-        valueMap.put(MultipleGeographicalValueOrderTypeEnum.GRANULARITY.name(), getConstants().geoValueGranularity());
-        valueMap.put(MultipleGeographicalValueOrderTypeEnum.GRANULARITY_AND_CODE.name(), getConstants().geoValueGranularityAndCode());
-        valueMap.put(MultipleGeographicalValueOrderTypeEnum.GRANULARITY_AND_TITLE.name(), getConstants().geoValueGranularityAndTitle());
-        valueMap.put(MultipleGeographicalValueOrderTypeEnum.GRANULARITY_AND_ORDER.name(), getConstants().geoValueGranularityAndOrder());
-        return valueMap;
     }
 
     public static MultipleGeographicalValueOrderTypeEnum getMultipleGeographicalValueOrderTypeEnum(String value) {
@@ -342,32 +195,24 @@ public class CommonUtils {
     }
 
     public static String getIndicatorProcStatusName(IndicatorDto indicatorDto) {
-        return getCoreMessages().getString(getCoreMessages().indicatorProcStatusEnum() + indicatorDto.getProcStatus().getName());
+        return getEditionLocaleEnumName(INDICATOR_PROC_STATUS_ENUM_PREFIX, indicatorDto.getProcStatus());
     }
 
     public static String getIndicatorProcStatusName(IndicatorProcStatusEnum indicatorProcStatus) {
-        return getCoreMessages().getString(getCoreMessages().indicatorProcStatusEnum() + indicatorProcStatus.getName());
+        return getEditionLocaleEnumName(INDICATOR_PROC_STATUS_ENUM_PREFIX, indicatorProcStatus);
     }
 
     public static String getIndicatorSystemProcStatusName(IndicatorsSystemDtoWeb indicatorsSystemDtoWeb) {
-        return getCoreMessages().getString(getCoreMessages().indicatorProcStatusEnum() + indicatorsSystemDtoWeb.getProcStatus().getName());
+        return getEditionLocaleEnumName(INDICATOR_PROC_STATUS_ENUM_PREFIX, indicatorsSystemDtoWeb.getProcStatus());
     }
 
     public static String getIndicatorSystemProcStatusName(IndicatorsSystemProcStatusEnum indicatorsSystemProcStatus) {
-        return getCoreMessages().getString(getCoreMessages().indicatorProcStatusEnum() + indicatorsSystemProcStatus.getName());
+        return getEditionLocaleEnumName(INDICATOR_PROC_STATUS_ENUM_PREFIX, indicatorsSystemProcStatus);
     }
 
     public static IndicatorProcStatusEnum getIndicatorProcStatusEnum(String value) {
         try {
             return IndicatorProcStatusEnum.valueOf(value);
-        } catch (Exception e) {
-        }
-        return null;
-    }
-
-    public static IndicatorsSystemProcStatusEnum getIndicatorsSystemProcStatusEnum(String value) {
-        try {
-            return IndicatorsSystemProcStatusEnum.valueOf(value);
         } catch (Exception e) {
         }
         return null;

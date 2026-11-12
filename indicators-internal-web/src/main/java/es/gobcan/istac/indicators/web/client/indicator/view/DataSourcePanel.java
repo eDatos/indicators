@@ -18,6 +18,7 @@ import org.siemac.metamac.web.common.client.widgets.StatOperationsSearchExternal
 import org.siemac.metamac.web.common.client.widgets.form.GroupDynamicForm;
 import org.siemac.metamac.web.common.client.widgets.form.fields.CustomSelectItem;
 import org.siemac.metamac.web.common.client.widgets.form.fields.CustomTextItem;
+import org.siemac.metamac.web.common.client.widgets.form.fields.I18nSelectItem;
 import org.siemac.metamac.web.common.client.widgets.form.fields.MultiLanguageTextItem;
 import org.siemac.metamac.web.common.client.widgets.form.fields.RequiredSelectItem;
 import org.siemac.metamac.web.common.client.widgets.form.fields.RequiredTextItem;
@@ -414,15 +415,15 @@ public class DataSourcePanel extends VLayout {
             // If not, set OBS_VALUE value map
             ((SelectItem) dataEditionForm.getItem(DataSourceDS.ABSOLUTE_METHOD)).setValueMap(CommonUtils.getObsValueLValueMap());
 
-            interperiodPuntualRateEditionForm.setValue(DataSourceDS.RATE_DERIVATION_METHOD_LOAD_VIEW, getConstants().dataSourceObsValue());
-            interperiodPercentageRateEditionForm.setValue(DataSourceDS.RATE_DERIVATION_METHOD_LOAD_VIEW, getConstants().dataSourceObsValue());
-            annualPuntualRateEditionForm.setValue(DataSourceDS.RATE_DERIVATION_METHOD_LOAD_VIEW, getConstants().dataSourceObsValue());
-            annualPercentageRateEditionForm.setValue(DataSourceDS.RATE_DERIVATION_METHOD_LOAD_VIEW, getConstants().dataSourceObsValue());
+            interperiodPuntualRateEditionForm.setValue(DataSourceDS.RATE_DERIVATION_METHOD_LOAD_VIEW, CommonUtils.getObsValueLabel());
+            interperiodPercentageRateEditionForm.setValue(DataSourceDS.RATE_DERIVATION_METHOD_LOAD_VIEW, CommonUtils.getObsValueLabel());
+            annualPuntualRateEditionForm.setValue(DataSourceDS.RATE_DERIVATION_METHOD_LOAD_VIEW, CommonUtils.getObsValueLabel());
+            annualPercentageRateEditionForm.setValue(DataSourceDS.RATE_DERIVATION_METHOD_LOAD_VIEW, CommonUtils.getObsValueLabel());
         }
 
         // Static Absolute method
         if (DataSourceDto.OBS_VALUE.equals(dataSourceDto.getAbsoluteMethod())) {
-            dataEditionForm.getItem(DataSourceDS.ABSOLUTE_METHOD_VIEW).setValue(getConstants().dataSourceObsValue());
+            dataEditionForm.getItem(DataSourceDS.ABSOLUTE_METHOD_VIEW).setValue(CommonUtils.getObsValueLabel());
         } else {
             List<String> codes = dataStructureDto.getValueCodes().get(dataStructureDto.getContVariable());
             List<String> labels = dataStructureDto.getValueLabels().get(dataStructureDto.getContVariable());
@@ -463,7 +464,7 @@ public class DataSourcePanel extends VLayout {
     public void setDataStructureView(DataStructureDto dataStructureDto) {
         // Absolute method
         if (DataSourceDto.OBS_VALUE.equals(dataSourceDto.getAbsoluteMethod())) {
-            dataForm.getItem(DataSourceDS.ABSOLUTE_METHOD).setValue(getConstants().dataSourceObsValue());
+            dataForm.getItem(DataSourceDS.ABSOLUTE_METHOD).setValue(CommonUtils.getObsValueLabel());
         } else {
             List<String> codes = dataStructureDto.getValueCodes().get(dataStructureDto.getContVariable());
             List<String> labels = dataStructureDto.getValueLabels().get(dataStructureDto.getContVariable());
@@ -622,8 +623,8 @@ public class DataSourcePanel extends VLayout {
         });
 
         // Search tipe of metamac(query or dataset)
-        RequiredSelectItem metamacSelectType = new RequiredSelectItem(DataSourceDS.METAMAC_TYPE, getConstants().metamacSelectType());
-        metamacSelectType.setValueMap(CommonUtils.getMetamacSelectionTypeMap());
+        I18nSelectItem metamacSelectType = new I18nSelectItem(DataSourceDS.METAMAC_TYPE, getConstants().metamacSelectType(), MetamacSelectionEnum.values(), CommonUtils.METAMAC_SELECTION_ENUM_PREFIX);
+        metamacSelectType.setRequired(true);
         metamacSelectType.addChangedHandler(new ChangedHandler() {
 
             @Override
