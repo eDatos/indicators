@@ -4,9 +4,11 @@ import org.siemac.metamac.sso.client.MetamacPrincipal;
 import org.siemac.metamac.web.common.client.MetamacSecurityEntryPoint;
 import org.siemac.metamac.web.common.client.events.ShowMessageEvent;
 import org.siemac.metamac.web.common.client.gin.MetamacWebGinjector;
+import org.siemac.metamac.web.common.client.utils.ApplicationEditionLanguages;
 import org.siemac.metamac.web.common.client.utils.WaitingAsyncCallback;
 
 import com.google.gwt.core.client.GWT;
+import com.google.gwt.user.client.Command;
 
 import es.gobcan.istac.indicators.core.constants.IndicatorsConstants;
 import es.gobcan.istac.indicators.web.client.gin.IndicatorsWebGinjector;
@@ -22,7 +24,6 @@ public class IndicatorsWeb extends MetamacSecurityEntryPoint {
 
     private static MetamacPrincipal          principal;
     private static IndicatorsWebMessages     messages;
-    private static IndicatorsWebCoreMessages coreMessages;
     private static IndicatorsWebConstants    constants;
 
     private final IndicatorsWebGinjector     ginjector        = GWT.create(IndicatorsWebGinjector.class);
@@ -36,7 +37,16 @@ public class IndicatorsWeb extends MetamacSecurityEntryPoint {
 
     @Override
     protected void onBeforeLoadApplication() {
+        ApplicationEditionLanguages.registerMessages(IndicatorsEnumBundle.ENUM_BUNDLE, ginjector.getDispatcher(), new Command() {
 
+            @Override
+            public void execute() {
+                continueLoadApplication();
+            }
+        });
+    }
+
+    private void continueLoadApplication() {
         ginjector.getDispatcher().execute(new GetValuesListsAction(), new WaitingAsyncCallback<GetValuesListsResult>() {
 
             @Override
@@ -76,13 +86,6 @@ public class IndicatorsWeb extends MetamacSecurityEntryPoint {
     @Override
     protected String getBundleName() {
         return "messages-indicators-internal-web";
-    }
-
-    public static IndicatorsWebCoreMessages getCoreMessages() {
-        if (coreMessages == null) {
-            coreMessages = GWT.create(IndicatorsWebCoreMessages.class);
-        }
-        return coreMessages;
     }
 
     public static IndicatorsWebMessages getMessages() {

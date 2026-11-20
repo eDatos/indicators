@@ -1,10 +1,10 @@
 package es.gobcan.istac.indicators.web.client.widgets;
 
 import static es.gobcan.istac.indicators.web.client.IndicatorsWeb.getConstants;
-import static es.gobcan.istac.indicators.web.client.IndicatorsWeb.getCoreMessages;
 
 import org.siemac.metamac.core.common.util.shared.StringUtils;
 import org.siemac.metamac.web.common.client.MetamacWebCommon;
+import org.siemac.metamac.web.common.client.utils.I18nMessages;
 import org.siemac.metamac.web.common.client.widgets.form.fields.ExternalItemLinkItem;
 import org.siemac.metamac.web.common.client.widgets.form.fields.ViewMultiLanguageTextItem;
 import org.siemac.metamac.web.common.client.widgets.form.fields.ViewTextItem;
@@ -97,22 +97,22 @@ public class ViewRateDerivationForm extends BaseRateDerivationForm {
 
         setValue(DataSourceDS.RATE_DERIVATION_METHOD_TYPE, methodType);
 
-        setValue(DataSourceDS.RATE_DERIVATION_METHOD_TYPE + "-text", getCoreMessages().getString(getCoreMessages().rateDerivationMethodTypeEnum() + methodType));
+        setValue(DataSourceDS.RATE_DERIVATION_METHOD_TYPE + "-text", I18nMessages.get(CommonUtils.RATE_DERIVATION_METHOD_TYPE_ENUM_PREFIX + methodType, methodType));
 
         if (DataSourceDto.isObsValue(rateDerivationDto.getMethod())) {
-            setValue(DataSourceDS.RATE_DERIVATION_METHOD_VIEW, getConstants().dataSourceObsValue());
+            setValue(DataSourceDS.RATE_DERIVATION_METHOD_VIEW, CommonUtils.getObsValueLabel());
         } else {
             setValue(DataSourceDS.RATE_DERIVATION_METHOD_VIEW, rateDerivationDto.getMethod());
         }
 
         setValue(DataSourceDS.RATE_DERIVATION_ROUNDING,
-                rateDerivationDto.getRounding() != null ? getCoreMessages().getString(getCoreMessages().rateDerivationRoundingEnum() + rateDerivationDto.getRounding().getName()) : new String());
+                rateDerivationDto.getRounding() != null ? CommonUtils.getEditionLocaleEnumName(CommonUtils.RATE_DERIVATION_ROUNDING_ENUM_PREFIX, rateDerivationDto.getRounding()) : new String());
 
         QuantityDto quantityDto = rateDerivationDto.getQuantity();
 
         if (quantityDto != null) {
             setValue(IndicatorDS.QUANTITY_TYPE, quantityDto.getType() != null ? quantityDto.getType().toString() : "");
-            setValue(IndicatorDS.QUANTITY_TYPE + "-text", quantityDto.getType() != null ? getCoreMessages().getString(getCoreMessages().quantityTypeEnum() + quantityDto.getType().toString()) : "");
+            setValue(IndicatorDS.QUANTITY_TYPE + "-text", quantityDto.getType() != null ? CommonUtils.getEditionLocaleEnumName(CommonUtils.QUANTITY_TYPE_ENUM_PREFIX, quantityDto.getType()) : "");
             setValue(IndicatorDS.QUANTITY_UNIT, quantityDto.getUnit());
             setValue(IndicatorDS.QUANTITY_UNIT_MULTIPLIER, quantityDto.getUnitMultiplierLabel());
             setValue(IndicatorDS.QUANTITY_SIGNIFICANT_DIGITS, quantityDto.getSignificantDigits() != null ? quantityDto.getSignificantDigits().toString() : "");
@@ -144,8 +144,8 @@ public class ViewRateDerivationForm extends BaseRateDerivationForm {
 
     public void prepareNewRate(QuantityTypeEnum quantityType) {
         setValue(DataSourceDS.RATE_DERIVATION_METHOD_TYPE, NOT_APPLICABLE);
-        setValue(DataSourceDS.RATE_DERIVATION_METHOD_TYPE + "-text", getCoreMessages().rateDerivationMethodTypeEnumNOT_APPLICABLE());
-        setValue(IndicatorDS.QUANTITY_TYPE + "-text", quantityType != null ? getCoreMessages().getString(getCoreMessages().quantityTypeEnum() + quantityType.toString()) : "");
+        setValue(DataSourceDS.RATE_DERIVATION_METHOD_TYPE + "-text", I18nMessages.get(CommonUtils.RATE_DERIVATION_METHOD_TYPE_ENUM_PREFIX + NOT_APPLICABLE, NOT_APPLICABLE));
+        setValue(IndicatorDS.QUANTITY_TYPE + "-text", quantityType != null ? CommonUtils.getEditionLocaleEnumName(CommonUtils.QUANTITY_TYPE_ENUM_PREFIX, quantityType) : "");
     }
 
     public void setNumeratorIndicator(IndicatorDto indicatorDto) {

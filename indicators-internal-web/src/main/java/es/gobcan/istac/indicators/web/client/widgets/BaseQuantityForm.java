@@ -1,9 +1,5 @@
 package es.gobcan.istac.indicators.web.client.widgets;
 
-import static es.gobcan.istac.indicators.web.client.IndicatorsWeb.getCoreMessages;
-
-import java.util.LinkedHashMap;
-
 import org.siemac.metamac.core.common.enume.domain.TypeExternalArtefactsEnum;
 import org.siemac.metamac.web.common.client.view.handlers.BaseUiHandlers;
 import org.siemac.metamac.web.common.client.widgets.form.GroupDynamicForm;
@@ -22,6 +18,7 @@ import es.gobcan.istac.indicators.core.util.shared.IndicatorUtils;
 import es.gobcan.istac.indicators.web.client.enums.QuantityIndexBaseTypeEnum;
 import es.gobcan.istac.indicators.web.client.indicator.presenter.IndicatorUiHandler;
 import es.gobcan.istac.indicators.web.client.model.ds.IndicatorDS;
+import es.gobcan.istac.indicators.web.client.utils.CommonUtils;
 import es.gobcan.istac.indicators.web.client.utils.IndicatorsWebConstants;
 
 public class BaseQuantityForm extends GroupDynamicForm {
@@ -54,24 +51,9 @@ public class BaseQuantityForm extends GroupDynamicForm {
     protected String getIndexBaseType(QuantityDto quantityDto) {
         QuantityIndexBaseTypeEnum basetype = getIndexBaseTypeEnum(quantityDto);
         if (basetype != null) {
-            return getCoreMessages().getString(getCoreMessages().quantityIndexBaseTypeEnum() + basetype.getName());
+            return CommonUtils.getEditionLocaleEnumName(CommonUtils.QUANTITY_INDEX_BASE_TYPE_ENUM_PREFIX, basetype);
         }
         return "";
-    }
-
-    protected LinkedHashMap<String, String> getQuantityTypeValueMap() {
-        LinkedHashMap<String, String> valueMap = new LinkedHashMap<String, String>();
-        for (QuantityTypeEnum type : QuantityTypeEnum.values()) {
-            valueMap.put(type.toString(), getCoreMessages().getString(getCoreMessages().quantityTypeEnum() + type.getName()));
-        }
-        return valueMap;
-    }
-
-    protected LinkedHashMap<String, String> getQuantityIndexBaseTypeValueMap() {
-        LinkedHashMap<String, String> valueMap = new LinkedHashMap<String, String>();
-        valueMap.put(QuantityIndexBaseTypeEnum.BASE_LOCATION.toString(), getCoreMessages().quantityIndexBaseTypeEnumBASE_LOCATION());
-        valueMap.put(QuantityIndexBaseTypeEnum.BASE_TIME.toString(), getCoreMessages().quantityIndexBaseTypeEnumBASE_TIME());
-        return valueMap;
     }
 
     protected FormItemIfFunction getMinIfFunction() {
