@@ -17,6 +17,7 @@ import org.fornax.cartridges.sculptor.framework.errorhandling.ServiceContext;
 import org.joda.time.DateTime;
 import org.joda.time.DateTimeZone;
 import org.siemac.metamac.core.common.exception.MetamacException;
+import org.siemac.metamac.srm.core.stream.message.AccessTypeEnumAvro;
 import org.siemac.metamac.srm.core.stream.message.CodelistAvro;
 import org.siemac.metamac.srm.core.stream.message.VariableElementAvro;
 import org.siemac.metamac.sso.client.MetamacPrincipal;
@@ -169,6 +170,11 @@ public class KafkaConsumerThread<T extends SpecificRecordBase> implements Runnab
         } else if (message instanceof VariableElementAvro) {
             updateIndicatorsFromKafkaVariableElementMessage(ctx, message, recordKey);
         } else if (message instanceof CodelistAvro) {
+            CodelistAvro codelist = (CodelistAvro) message;
+            if (AccessTypeEnumAvro.RESTRICTED.equals(codelist.getAccessType())) {
+                LOGGER.info("Indicators. Ignoring restricted codelist message. Key: " + recordKey);
+                return;
+            }
             indicatorsServiceFacade.processCodelistKafkaMessage(ctx, message);
         } else if (message instanceof DatasetAvro) {
             indicatorsServiceFacade.updateIndicatorsDataFromExternalDataSource(ctx, message);
