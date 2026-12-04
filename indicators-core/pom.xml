@@ -273,10 +273,6 @@
             <version>${metamac-srm-kafka.version}</version>
         </dependency>
         <dependency>
-            <groupId>org.siemac.metamac.metamac-statistical-operations</groupId>
-            <artifactId>metamac-statistical-operations-rest-internal-api</artifactId>
-        </dependency>
-        <dependency>
             <groupId>org.siemac.metamac.metamac-srm</groupId>
             <artifactId>metamac-srm-rest-internal-api</artifactId>
             <version>${metamac-srm-rest-internal-api.version}</version>
